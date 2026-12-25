@@ -84,3 +84,4 @@ header .mode-bar button::before{width:19px;height:19px}
 #nx,#msg{width:min(270px,calc(50% - 88px));min-height:52px;display:flex;align-items:center}#nx[hidden]{display:none}
 header{top:80px}
 @media(max-width:760px){header{top:128px}#nx,#msg{width:calc(50% - 16px)}}
+.src{display:inline-block;margin-top:6px;color:var(--mut);font-size:11px}
