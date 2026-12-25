@@ -1,0 +1,104 @@
+let mode='e',on=new Set(),pick=null,hover=null;const anim={};
+const ghost=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0x1f5fbf,transparent:true,depthTest:false}));S.add(ghost);ghost.visible=false;
+window.MBLab={
+ parts,order,on,anim,ghost,
+ get mode(){return mode},
+ name:id=>parts[id].userData.name,
+ say,
+ render,
+ finished,
+ next:()=>next(),
+ target,
+ cast,
+ hit,
+ hint,
+ applyPcbTheme
+};
+function tab(t){document.body.classList.remove('shut');['parts','list','catalog','info'].forEach(k=>$(k).hidden=k!==t);document.querySelectorAll('#tabs button').forEach(b=>b.className=b.dataset.t===t?'sel':'')}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+$('side').onclick=()=>document.body.classList.toggle('shut');
+const thumb={};(()=>{const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.outputEncoding=THREE.sRGBEncoding;r.setSize(220,170);
+for(const id of order){const s=new THREE.Scene(),g=parts[id].clone();g.position.set(0,0,0);g.visible=true;s.add(g,new THREE.AmbientLight(0xffffff,.7));const l=new THREE.DirectionalLight(0xffffff,.6);l.position.set(5,9,6);s.add(l);
+const b=new THREE.Box3().setFromObject(g),c=b.getCenter(new THREE.Vector3()),d=b.getSize(new THREE.Vector3()).length()*1.4,k=new THREE.PerspectiveCamera(40,220/170,.1,100);
+k.position.set(.75,.6,.5).normalize().multiplyScalar(d).add(c);k.lookAt(c);r.render(s,k);thumb[id]=r.domElement.toDataURL()}r.dispose()})();
+function target(id){const g=parts[id],v=g.visible,y=g.position.y;g.visible=true;g.position.y=g.userData.y;g.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(g);g.visible=v;g.position.y=y;return b}
+let timer;function hint(id){const b=target(id);b.getSize(ghost.scale).addScalar(.3);b.getCenter(ghost.position);ghost.visible=true;clearTimeout(timer);timer=setTimeout(()=>ghost.visible=false,4000)}
+
+const nm=id=>parts[id].userData.name;
+const next=()=>mode==='a'?order.find(i=>!on.has(i)):[...order].reverse().find(i=>on.has(i));
+function say(t,bad){$('msg').textContent=t;$('msg').className=bad?'bad':''}
+function setMode(m){mode=m;ghost.visible=false;
+on=new Set(m==='d'?order:[]);window.MBLab.on=on;order.forEach(i=>{parts[i].visible=on.has(i);const u=parts[i].userData;parts[i].position.set(u.x,u.y,u.z);delete anim[i]});
+['a','d','e'].forEach((k,j)=>$(['mA','mD','mE'][j]).className=k===m?'sel':'');
+tab(m==='a'?'parts':m==='d'?'list':'info');
+say(m==='a'?LabTexts.assembleHint:m==='d'?LabTexts.disassembleHint:LabTexts.exploreHint);render()}
+function render(){const t=next();$('nx').hidden=mode==='e'||!t;if(t)$('nx').textContent=(mode==='a'?LabTexts.nextAssembly:LabTexts.nextDisassembly)+' '+nm(t);
+$('progressBar').style.width=(mode==='e'?100:(on.size/order.length*100))+'%';
+$('steps').innerHTML=(mode==='d'?[...order].reverse():order).map(i=>`<li class="${(mode==='a')===on.has(i)?'done':i===t?'now':''}">${mode==='d'?'فك':'تركيب'} ${nm(i)}</li>`).join('');
+$('th').textContent=mode==='a'?LabTexts.trayAssembly:mode==='d'?LabTexts.trayDisassembly:LabTexts.trayExplore;
+const tr=$('tray');tr.innerHTML='';
+[...order].sort((a,b)=>nm(a).localeCompare(nm(b),'ar')).filter(i=>!on.has(i)).forEach(i=>{const b=document.createElement('button');b.className=i===t?'card nx':'card';b.innerHTML=`<img alt="" src="${thumb[i]}">${nm(i)}`;
+if(mode==='a')dragger(b,i);else b.onclick=()=>{show(i);tab('info')};tr.append(b)})}
+function dragger(b,i){let im=null,x0,y0;
+const end=()=>{if(im)im.remove();im=null;x0=null};
+b.oncontextmenu=e=>e.preventDefault();
+b.onpointerdown=e=>{x0=e.clientX;y0=e.clientY;b.setPointerCapture(e.pointerId)};
+b.onpointermove=e=>{if(x0==null)return;if(!im){if(Math.hypot(e.clientX-x0,e.clientY-y0)<8)return;im=new Image();im.src=thumb[i];im.id='drag';document.body.append(im);ghost.visible=false}
+im.style.left=e.clientX+'px';im.style.top=e.clientY+'px'};
+b.onpointerup=e=>{const dragged=!!im;end();if(!dragged)return say('اسحب '+nm(i)+' إلى اللوحة.');drop(i,e)};
+b.onpointercancel=end}
+function drop(i,e){MBAssembly.drop(i,e)}
+function show(id){const u=parts[id].userData,box=$('info');box.innerHTML=`<h2>${u.name}</h2><p class="def">${u.info||'لا يوجد تعريف لهذه القطعة بعد.'}</p>`+(u.how?`<h3>طريقة التركيب</h3><p>${u.how}</p><h3>طريقة التفصيخ</h3><p>${u.off}</p>`:'');box.classList.remove('in');void box.offsetWidth;box.classList.add('in')}
+function finished(){if(!next())say(mode==='a'?LabTexts.completeAssembly:LabTexts.completeDisassembly)}
+
+let th=1.15,ph=.75,dist=39;
+function fit(){const w=view.clientWidth,h=view.clientHeight;R.setSize(w,h);C.aspect=w/h;C.updateProjectionMatrix()}
+new ResizeObserver(fit).observe(view);
+const ray=new THREE.Raycaster();
+window.MBLab.ray=ray;
+function cast(e){const r=R.domElement.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},C);return r}
+function hit(e){cast(e);for(const h of ray.intersectObjects(Object.values(parts).filter(g=>g.visible),true)){if(h.object.parent.visible)return h.object.parent.userData.id}return null}
+function glow(id,v){if(parts[id])parts[id].children.forEach(m=>m.material.emissive.setHex(v))}
+const P=new Map();let moved=0,pinch=0;const el=R.domElement;
+el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);P.set(e.pointerId,e);if(P.size===1)moved=0;pinch=0};
+el.onpointermove=e=>{const o=P.get(e.pointerId);
+if(o){P.set(e.pointerId,e);$('tip').style.display='none';
+if(P.size===2){const[a,b]=[...P.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(pinch)dist*=pinch/d;pinch=d;moved=99}
+else{const dx=e.clientX-o.clientX,dy=e.clientY-o.clientY;moved+=Math.abs(dx)+Math.abs(dy);th-=dx*.008*(Math.sin(ph)<0?-1:1);ph-=dy*.008}
+dist=Math.max(12,Math.min(65,dist));return}
+const id=hit(e),r=el.getBoundingClientRect(),t=$('tip');if(id!==hover){glow(hover,0);glow(id,0x16365f);hover=id}
+t.style.display=id?'block':'none';if(id){t.textContent=nm(id);t.style.left=Math.max(4,Math.min(e.clientX-r.left+12,r.width-t.offsetWidth-4))+'px';t.style.top=e.clientY-r.top+14+'px'}};
+el.onpointerup=e=>{P.delete(e.pointerId);if(moved>8)return;
+const id=hit(e);if(!id)return;show(id);glow(hover,0);glow(id,0x16365f);hover=id;
+if(mode==='d'&&on.has(id))MBDisassembly.remove(id);else say(nm(id));tab('info')};
+el.onpointercancel=e=>P.delete(e.pointerId);
+el.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(12,Math.min(65,dist*(e.deltaY>0?1.08:.92)))},{passive:false});
+$('zi').onclick=()=>dist=Math.max(12,dist*.85);$('zo').onclick=()=>dist=Math.min(65,dist*1.18);
+const under=new THREE.Mesh(new THREE.PlaneGeometry(20.6,795*K),new THREE.MeshBasicMaterial({map:new THREE.Texture(MBImages.back),toneMapped:false}));
+under.material.map.needsUpdate=true;under.material.map.encoding=THREE.sRGBEncoding;under.material.map.anisotropy=8;
+under.rotation.set(Math.PI/2,0,Math.PI);under.position.y=-.305;S.add(under);
+$('top').onclick=()=>{th=0;ph=.02};
+$('mA').onclick=()=>setMode('a');$('mD').onclick=()=>setMode('d');$('mE').onclick=()=>setMode('e');
+let cth=th,cph=ph,cd=dist,last=performance.now();
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function loop(now=last){requestAnimationFrame(loop);const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
+const km=calm?1:1-Math.exp(-5*dt),kc=calm?1:1-Math.exp(-10*dt);
+const turn=Math.atan2(Math.sin(th-cth),Math.cos(th-cth));cth+=turn*kc;cph+=Math.atan2(Math.sin(ph-cph),Math.cos(ph-cph))*kc;cd+=(dist-cd)*kc;ghost.material.opacity=.4+.15*Math.sin(Date.now()/350);
+for(const i in anim){const g=parts[i];const target=typeof anim[i]==='number'?{x:g.userData.x??g.position.x,z:g.userData.z??g.position.z,y:anim[i],hide:false}:anim[i];
+g.position.x+=(target.x-g.position.x)*km;
+g.position.z+=(target.z-g.position.z)*km;
+g.position.y+=(target.y-g.position.y)*km;
+if(Math.hypot(g.position.x-target.x,g.position.z-target.z,g.position.y-target.y)<.05){g.position.x=target.x;g.position.z=target.z;g.position.y=target.y;if(target.hide||(!on.has(i)&&mode==='d'))g.visible=false;delete anim[i]}}
+const d=cd*Math.max(1,1.1/C.aspect);
+C.position.set(d*Math.sin(cph)*Math.sin(cth),d*Math.cos(cph),d*Math.sin(cph)*Math.cos(cth));C.up.set(-Math.cos(cph)*Math.sin(cth),Math.sin(cph),-Math.cos(cph)*Math.cos(cth));C.lookAt(0,0,0);workSurface.visible=benchGrid.visible=C.position.y>0;R.render(S,C)})();
+fit();setMode('e');
+MPCatalog.init();
+
+const menu=document.querySelector('header');
+$('tg').onclick=e=>{e.stopPropagation();menu.classList.toggle('open')};
+addEventListener('pointerdown',e=>{if(!menu.contains(e.target))menu.classList.remove('open')});
+document.querySelector('.mode-bar').addEventListener('click',()=>menu.classList.remove('open'));
+const sideIcon=()=>{const shut=document.body.classList.contains('shut');$('side').textContent=shut?'›':'‹';$('side').title=shut?'فتح الشريط':'إغلاق الشريط'};
+new MutationObserver(sideIcon).observe(document.body,{attributes:true,attributeFilter:['class']});sideIcon();
+new ResizeObserver(fit).observe(view);
+for(const id of ['nx','msg']){const n=$(id),pop=()=>{n.classList.remove('pop');void n.offsetWidth;n.classList.add('pop')};new MutationObserver(pop).observe(n,{childList:true});pop()}

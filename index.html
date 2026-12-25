@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-visual="original">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ورشة اللوحة الأم ثلاثية الأبعاد</title>
+<meta name="claude:search" content="محاكي تعليمي ثلاثي الأبعاد للوحة أم من نوع Socket 7 لطلبة صيانة وتجميع الحاسوب. يركّب المستخدم القطع أو يفصّخها خطوة بخطوة، ويرى اسم كل جزء ومعلوماته. Motherboard assembly simulator.">
+
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header>
+<button id="tg" title="إظهار أو إخفاء القائمة" aria-label="إظهار أو إخفاء القائمة">☰</button>
+<nav class="mode-bar" aria-label="أوضاع المحاكاة">
+  <button id="mA">تركيب</button>
+  <button id="mD">تفصيخ</button>
+  <button id="mE">استكشاف</button>
+</nav>
+
+</header>
+<main id="view"><div class="brand"><h1>مختبر اللوحة الأم</h1></div><button id="side" aria-label="فتح أو إغلاق الشريط">‹</button><div id="hud"><div id="nx"></div><div id="msg"></div></div><div id="progress"><i id="progressBar"></i></div><div id="tip"></div><div id="cam"><button id="zi" title="تكبير">+</button><button id="zo" title="تصغير">−</button><button id="top">من الأعلى</button></div></main>
+<aside>
+<nav id="tabs"><button data-t="parts">القطع</button><button data-t="list">الخطوات</button><button data-t="catalog">الكتالوج</button><button data-t="info">المعلومات</button></nav>
+<div id="info"><p>اضغط على أي جزء من اللوحة لقراءة معلوماته.</p></div>
+<div id="parts"><h3 id="th"></h3><div id="tray"></div></div>
+<div id="catalog"><input id="catalogSearch" type="search" placeholder="ابحث عن جزء..." aria-label="ابحث عن جزء"><div id="catalogList"></div></div>
+<div id="list"><ol id="steps"></ol>
+<p><label><input type="checkbox" id="strict" checked> الالتزام بالترتيب الصحيح</label></p>
+<h3>السلامة قبل العمل</h3>
+<p>افصل كيبل الكهرباء، واضغط زر التشغيل لتفريغ الشحنة، والبس سوار منع الكهرباء الساكنة، وأمسك القطع من حوافها.</p></div>
+</aside>
+<script src="js/three.min.js"></script>
+<script src="js/texts.js"></script>
+<script src="js/data.js"></script>
+<script src="js/assembly.js"></script>
+<script src="js/disassembly.js"></script>
+<script src="js/mp-catalog.js"></script>
+<script src="js/back-photo.js"></script>
+<script src="js/photos.js"></script>
+<script src="js/boot.js"></script>
+</body>
+</html>
