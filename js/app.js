@@ -51,7 +51,7 @@ function drop(i,e){MBAssembly.drop(i,e)}
 function show(id){const u=parts[id].userData,box=$('info');box.innerHTML=`<h2>${u.name}</h2><p class="def">${u.info||'لا يوجد تعريف لهذه القطعة بعد.'}</p>`+(u.how?`<h3>طريقة التركيب</h3><p>${u.how}</p><h3>طريقة التفصيخ</h3><p>${u.off}</p>`:'');box.classList.remove('in');void box.offsetWidth;box.classList.add('in')}
 function finished(){if(!next())say(mode==='a'?LabTexts.completeAssembly:LabTexts.completeDisassembly)}
 
-let th=1.15,ph=.75,dist=39;
+let th=1.15,ph=.75,dist=innerWidth<=760?35:39;
 function fit(){const w=view.clientWidth,h=view.clientHeight;R.setSize(w,h);C.aspect=w/h;C.updateProjectionMatrix()}
 new ResizeObserver(fit).observe(view);
 const ray=new THREE.Raycaster();
