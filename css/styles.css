@@ -101,3 +101,29 @@ aside{border-radius:18px 18px 0 0;border:0;box-shadow:0 -8px 24px #17263a26;posi
 body.shut #side::before{rotate:225deg;translate:0 3px}
 .card{flex:0 0 96px}h2{font-size:18px}#info .def{font-size:15px}
 }
+/* أونكس داكن: ثلاث طبقات (الخلفية، اللوحات، العناصر) */
+:root{--page:#1c1e24;--panel:#131418;--ink:#eceef2;--mut:#9aa1ad;--line:#2a2d35;--blue:#4a7fd4;--soft:#1f2a3d;--red:#c0453b;color-scheme:dark;background:var(--panel)}
+body{background:#0b0c0e}
+#view{background:radial-gradient(ellipse at 50% 42%,#1d2027,#0b0c0e 75%)}
+header,header .mode-bar,#cam,#side,#msg,.brand h1{background:#17191ef2;border-color:var(--line);box-shadow:0 10px 30px #0009}
+header button,.mode-bar button,#cam button{color:var(--ink)}
+#cam button:hover,header button:hover{background:var(--soft);color:#a9c8f5}
+.mode-bar button.sel{background:var(--blue);color:#fff}
+#cam #top::before{background:var(--ink)}
+#side{color:var(--ink)}
+#msg{border-right:4px solid var(--blue)}
+#nx{background:#1f2a3d;border:1px solid #32476b;border-left:4px solid var(--blue);color:#cfe0fb;box-shadow:0 10px 30px #0009}
+#tip{background:#eceef2;color:#131418}
+#progress{background:#ffffff14}
+aside{background:var(--panel);box-shadow:0 -10px 30px #0008}
+#tabs{background:var(--panel);border-bottom:1px solid var(--line);gap:4px}
+#tabs button{background:transparent;color:var(--mut)}#tabs button.sel{background:var(--blue);color:#fff}
+#tray{gap:12px}
+.card{background:var(--page);border:1px solid var(--line);color:var(--ink);padding:10px 8px;box-shadow:0 4px 12px #0006}
+.card.nx{background:var(--soft);border-color:var(--blue)}
+.card img{background:radial-gradient(#3a3f4a,transparent 70%)}
+#catalogSearch{background:var(--page);color:var(--ink);padding:10px 14px;border-radius:12px;margin-bottom:10px}
+.catalogItem{background:var(--page);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+#info .def{background:var(--page);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:12px}
+ol li{padding:7px 0;border-bottom:1px solid var(--line)}
+button{color:var(--ink)}
