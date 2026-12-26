@@ -108,3 +108,8 @@ io('com1','منفذ التوالي COM1 (9 أطراف)','منفذ ذكر ينق�
 rem('pw','كيبل القدرة ATX','ينقل الكهرباء إلى اللوحة. يوصل آخراً ويفصل أولاً.','طابق لسان القفل واضغط حتى ينقفل.','اضغط لسان القفل ثم اسحب.',525,766,.75,g=>{box(g,4.1,.7,.95,0xe8e4d4);[0xd33333,0xf2c318,0x222222,0xe8761d,0x222222,0xd33333,0xf2c318,0x222222].forEach((c,i)=>box(g,.16,2.6,.16,c,i*.48-1.7,.7))});
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 Object.values(parts).forEach(g=>g.children.forEach(m=>{m.castShadow=m.geometry.type!=='PlaneGeometry';m.receiveShadow=true}));
+// بدل الأرضية والمربعات: هالة ناعمة تنسجم مع الخلفية الداكنة
+S.remove(benchGrid);
+{const c=document.createElement('canvas');c.width=c.height=512;const k=c.getContext('2d'),g=k.createRadialGradient(256,256,40,256,256,256);
+g.addColorStop(0,'rgba(96,130,190,.22)');g.addColorStop(.55,'rgba(80,110,165,.10)');g.addColorStop(1,'rgba(80,110,165,0)');k.fillStyle=g;k.fillRect(0,0,512,512);
+workSurface.geometry=new THREE.PlaneGeometry(38,36);workSurface.material=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,toneMapped:false})}
