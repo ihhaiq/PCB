@@ -28,14 +28,14 @@ R.toneMappingExposure=1.08;
 
 const workSurface=new THREE.Mesh(
   new THREE.PlaneGeometry(34,29),
-  new THREE.MeshStandardMaterial({color:0xa9bfd1,roughness:.95,metalness:.04})
+  new THREE.MeshStandardMaterial({color:0x050607,roughness:.95,metalness:.04})
 );
 workSurface.rotation.x=-Math.PI/2;
 workSurface.position.y=-.72;
 workSurface.receiveShadow=true;
 S.add(workSurface);
 
-const benchGrid=new THREE.GridHelper(34,34,0x7f9ab1,0x93abc0);
+const benchGrid=new THREE.GridHelper(34,34,0x1c1f26,0x171a20);
 benchGrid.position.y=-.705;
 benchGrid.material.transparent=true;
 benchGrid.material.opacity=.32;

@@ -60,15 +60,20 @@ function cast(e){const r=R.domElement.getBoundingClientRect();ray.setFromCamera(
 function hit(e){cast(e);for(const h of ray.intersectObjects(Object.values(parts).filter(g=>g.visible),true)){if(h.object.parent.visible)return h.object.parent.userData.id}return null}
 function glow(id,v){if(parts[id])parts[id].children.forEach(m=>m.material.emissive.setHex(v))}
 const P=new Map();let moved=0,pinch=0;const el=R.domElement;
-el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);P.set(e.pointerId,e);if(P.size===1)moved=0;pinch=0};
+// تحريك اللوحة على الشاشة بدون تدوير
+const pan=new THREE.Vector3(),look=new THREE.Vector3();let mid=null;
+function shift(dx,dy){const k=2*C.position.distanceTo(look)*Math.tan(C.fov*Math.PI/360)/el.clientHeight,m=C.matrixWorld.elements;
+pan.addScaledVector(new THREE.Vector3(m[0],m[1],m[2]),-dx*k).addScaledVector(new THREE.Vector3(m[4],m[5],m[6]),dy*k).clampLength(0,14)}
+el.oncontextmenu=e=>e.preventDefault();
+el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);P.set(e.pointerId,e);if(P.size===1)moved=0;pinch=0;mid=null;if(P.size===2){const[a,b]=[...P.values()];pinch=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);mid=[(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2]}};
 el.onpointermove=e=>{const o=P.get(e.pointerId);
 if(o){P.set(e.pointerId,e);$('tip').style.display='none';
-if(P.size===2){const[a,b]=[...P.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(pinch)dist*=pinch/d;pinch=d;moved=99}
-else{const dx=e.clientX-o.clientX,dy=e.clientY-o.clientY;moved+=Math.abs(dx)+Math.abs(dy);th-=dx*.008*(Math.sin(ph)<0?-1:1);ph-=dy*.008}
+if(P.size===2){const[a,b]=[...P.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(pinch)dist*=pinch/d;pinch=d;const c=[(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2];if(mid)shift(c[0]-mid[0],c[1]-mid[1]);mid=c;moved=99}
+else{const dx=e.clientX-o.clientX,dy=e.clientY-o.clientY;moved+=Math.abs(dx)+Math.abs(dy);if(e.buttons&2||e.shiftKey)shift(dx,dy);else{th-=dx*.008*(Math.sin(ph)<0?-1:1);ph-=dy*.008}}
 dist=Math.max(12,Math.min(65,dist));return}
 const id=hit(e),r=el.getBoundingClientRect(),t=$('tip');if(id!==hover){glow(hover,0);glow(id,0x16365f);hover=id}
 t.style.display=id?'block':'none';if(id){t.textContent=nm(id);t.style.left=Math.max(4,Math.min(e.clientX-r.left+12,r.width-t.offsetWidth-4))+'px';t.style.top=e.clientY-r.top+14+'px'}};
-el.onpointerup=e=>{P.delete(e.pointerId);if(moved>8)return;
+el.onpointerup=e=>{P.delete(e.pointerId);mid=null;pinch=0;if(moved>8)return;
 const id=hit(e);if(!id)return;show(id);glow(hover,0);glow(id,0x16365f);hover=id;
 if(mode==='d'&&on.has(id))MBDisassembly.remove(id);else say(nm(id));tab('info')};
 el.onpointercancel=e=>P.delete(e.pointerId);
@@ -77,7 +82,7 @@ $('zi').onclick=()=>dist=Math.max(12,dist*.85);$('zo').onclick=()=>dist=Math.min
 const under=new THREE.Mesh(new THREE.PlaneGeometry(20.6,795*K),new THREE.MeshBasicMaterial({map:new THREE.Texture(MBImages.back),toneMapped:false}));
 under.material.map.needsUpdate=true;under.material.map.encoding=THREE.sRGBEncoding;under.material.map.anisotropy=8;
 under.rotation.set(Math.PI/2,0,Math.PI);under.position.y=-.305;S.add(under);
-$('top').onclick=()=>{th=0;ph=.02};
+$('top').onclick=()=>{th=0;ph=.02;pan.set(0,0,0)};
 $('mA').onclick=()=>setMode('a');$('mD').onclick=()=>setMode('d');$('mE').onclick=()=>setMode('e');
 let cth=th,cph=ph,cd=dist,last=performance.now();
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -90,7 +95,7 @@ g.position.z+=(target.z-g.position.z)*km;
 g.position.y+=(target.y-g.position.y)*km;
 if(Math.hypot(g.position.x-target.x,g.position.z-target.z,g.position.y-target.y)<.05){g.position.x=target.x;g.position.z=target.z;g.position.y=target.y;if(target.hide||(!on.has(i)&&mode==='d'))g.visible=false;delete anim[i]}}
 const d=cd*Math.max(1,1.1/C.aspect);
-C.position.set(d*Math.sin(cph)*Math.sin(cth),d*Math.cos(cph),d*Math.sin(cph)*Math.cos(cth));C.up.set(-Math.cos(cph)*Math.sin(cth),Math.sin(cph),-Math.cos(cph)*Math.cos(cth));C.lookAt(0,0,0);workSurface.visible=benchGrid.visible=C.position.y>0;R.render(S,C)})();
+C.position.set(d*Math.sin(cph)*Math.sin(cth),d*Math.cos(cph),d*Math.sin(cph)*Math.cos(cth));C.up.set(-Math.cos(cph)*Math.sin(cth),Math.sin(cph),-Math.cos(cph)*Math.cos(cth));look.lerp(pan,kc);C.position.add(look);C.lookAt(look);workSurface.visible=benchGrid.visible=C.position.y>0;R.render(S,C)})();
 fit();setMode('e');
 MPCatalog.init();
 
