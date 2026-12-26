@@ -127,3 +127,11 @@ aside{background:var(--panel);box-shadow:0 -10px 30px #0008}
 #info .def{background:var(--page);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:12px}
 ol li{padding:7px 0;border-bottom:1px solid var(--line)}
 button{color:var(--ink)}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+#labels span{position:absolute;top:0;left:0;white-space:nowrap;font-size:11px;font-weight:600;padding:2px 8px;border-radius:7px;background:#17191eeb;border:1px solid #3a4a6b;color:#dce8fd}
+#labels span::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:14px;background:#8fb0e8}
+#cam button svg{display:block;margin:auto}#cam button.sel{background:var(--blue);color:#fff}
+body.full,body.full.shut{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr)}
+body.full aside,body.full header,body.full #hud,body.full #side,body.full .brand{display:none}
+@media(max-width:760px){#cam button{width:36px;height:36px}.brand{top:60px}}
+#labels span{font-size:10px;padding:0 7px;line-height:17px}#labels span::after{height:var(--h,14px);opacity:.75}
