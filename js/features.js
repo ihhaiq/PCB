@@ -45,3 +45,9 @@ $('top').addEventListener('click',reset);
 function showOnBoard(){for(const id of ['bios','bat']){const g=parts[id],u=g.userData;g.visible=true;g.position.set(u.x,u.y,u.z);delete MBLab.anim[id]}}
 $('mE').addEventListener('click',showOnBoard);
 if(mode==='e')showOnBoard();
+// إضافة للشاشة الرئيسية من قائمة ☰
+if(!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone){
+const b=document.createElement('button');b.id='install';b.textContent='إضافة للشاشة';document.querySelector('.mode-bar').append(b);
+b.onclick=async()=>{const p=window.MBInstall;
+if(p){window.MBInstall=null;p.prompt();return}
+say(/iphone|ipad|ipod/i.test(navigator.userAgent)?'بمتصفح Safari اضغط زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية».':'من قائمة المتصفح ⋮ اختر «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق».')}}

@@ -1,3 +1,4 @@
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.MBInstall=e});
 window.MBImages={};
 MBPhotos.back=MBBackPhoto;
 Promise.all(Object.entries(MBPhotos).map(([k,src])=>new Promise(done=>{const i=new Image();i.onload=i.onerror=done;i.src=src;MBImages[k]=i}))).then(()=>{
