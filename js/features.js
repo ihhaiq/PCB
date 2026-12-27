@@ -51,3 +51,4 @@ const b=document.createElement('button');b.id='install';b.textContent='إضاف�
 b.onclick=async()=>{const p=window.MBInstall;
 if(p){window.MBInstall=null;p.prompt();return}
 say(/iphone|ipad|ipod/i.test(navigator.userAgent)?'بمتصفح Safari اضغط زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية».':'من قائمة المتصفح ⋮ اختر «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق».')}}
+requestAnimationFrame(()=>requestAnimationFrame(()=>{const l=$('load');if(l){l.classList.add('done');setTimeout(()=>l.remove(),500)}}));

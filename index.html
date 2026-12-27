@@ -10,8 +10,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#131418">
 <link rel="apple-touch-icon" href="icon-192.png">
+<style>#load{position:fixed;inset:0;z-index:99;display:grid;place-content:center;justify-items:center;gap:14px;background:#0b0c0e;color:#eceef2;font:14px Tahoma,sans-serif;transition:opacity .4s}#load i{width:38px;height:38px;border:3px solid #2a2d35;border-top-color:#4a7fd4;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{rotate:360deg}}#load.done{opacity:0;pointer-events:none}</style>
 </head>
 <body>
+<div id="load"><i></i>جاري تحميل اللوحة…</div>
 <header>
 <button id="tg" title="إظهار أو إخفاء القائمة" aria-label="إظهار أو إخفاء القائمة">☰</button>
 <nav class="mode-bar" aria-label="أوضاع المحاكاة">
