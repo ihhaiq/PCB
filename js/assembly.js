@@ -20,6 +20,7 @@ window.MBAssembly = {
     group.visible=true;
     group.position.set(group.userData.x,group.userData.y+5,group.userData.z);
     core.anim[id]=group.userData.y;
+    if(id==='ram'&&core.parts.dimm0?.userData)core.parts.dimm0.userData.latchesOpen=false;
     core.ghost.visible=false;
     core.say('تم تركيب '+core.name(id));
     core.render();
@@ -40,6 +41,11 @@ window.MBAssembly = {
     const targets=this.slots[id]||[id];
     const at=core.hit(event);
     if(core.ray.ray.intersectsBox(core.target(id).expandByScalar(1.0))||targets.includes(at)||targets.some(s=>core.parts[s]&&core.ray.ray.intersectsBox(core.target(s).expandByScalar(.7)))){
+      if(id==='ram'&&!core.parts.dimm0?.userData?.latchesOpen){
+        core.say('افتح أقفال شق الذاكرة أولاً بالضغط على الشق أو المشبكين.',true);
+        core.hint('dimm0');
+        return;
+      }
       this.install(id);
       return;
     }
