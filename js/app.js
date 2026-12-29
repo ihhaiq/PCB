@@ -29,7 +29,7 @@ const next=()=>mode==='a'?order.find(i=>!on.has(i)):[...order].reverse().find(i=
 function say(t,bad){$('msg').textContent=t;$('msg').className=bad?'bad':''}
 function setMode(m){mode=m;ghost.visible=false;
 on=new Set(m==='d'?order:[]);window.MBLab.on=on;order.forEach(i=>{parts[i].visible=on.has(i);const u=parts[i].userData;parts[i].position.set(u.x,u.y,u.z);delete anim[i]});
-const latches=parts.dimm0?.userData?.latches;if(latches){parts.dimm0.userData.latchesOpen=false;for(const l of latches)l.pivot.rotation.z=0}
+for(let i=0;i<3;i++){const slot=parts['dimm'+i];if(slot?.userData?.latches){slot.userData.latchesOpen=false;for(const latch of slot.userData.latches)latch.pivot.rotation.z=0}}
 ['a','d','e'].forEach((k,j)=>$(['mA','mD','mE'][j]).className=k===m?'sel':'');
 tab(m==='a'?'parts':m==='d'?'list':'info');
 say(m==='a'?LabTexts.assembleHint:m==='d'?LabTexts.disassembleHint:LabTexts.exploreHint);render()}
@@ -85,9 +85,14 @@ const id=hit(e),r=el.getBoundingClientRect(),t=$('tip');if(id!==hover){glow(hove
 t.style.display=id?'block':'none';if(id){t.textContent=nm(id);t.style.left=Math.max(4,Math.min(e.clientX-r.left+12,r.width-t.offsetWidth-4))+'px';t.style.top=e.clientY-r.top+14+'px'}};
 el.onpointerup=e=>{if(!P.has(e.pointerId))return;P.delete(e.pointerId);mid=null;pinch=0;if(moved>8)return;
 const id=hit(e);if(!id)return;show(id);glow(hover,0);glow(id,0x16365f);hover=id;
-if(id==='dimm0'&&parts.dimm0?.userData?.latches&&!on.has('ram')&&mode==='a'||id==='dimm0'&&parts.dimm0?.userData?.latches&&on.has('ram')&&mode==='d'){
-  parts.dimm0.userData.latchesOpen=!parts.dimm0.userData.latchesOpen;
-  say(parts.dimm0.userData.latchesOpen?(mode==='a'?'تم فتح أقفال شق الذاكرة، يمكنك الآن تركيب الرام.':'تم فتح أقفال شق الذاكرة، يمكنك الآن فك الرام.'):'تم إغلاق أقفال شق الذاكرة.');
+// شريحة RAM الموجودة في النموذج تقابل شق DIMM الأول (dimm0).
+if(id==='dimm0'&&parts.dimm0?.userData?.latches&&((mode==='a'&&!on.has('ram'))||(mode==='d'&&on.has('ram')))){
+  const memorySlot=parts.dimm0;
+  memorySlot.userData.latchesOpen=!memorySlot.userData.latchesOpen;
+  const opened=memorySlot.userData.latchesOpen;
+  say(opened
+    ?(mode==='a'?'تم فتح مشبكي شق الذاكرة بحركة تدريجية. يمكنك الآن تركيب شريحة RAM.':'تم فتح مشبكي شق الذاكرة. يمكنك الآن فك شريحة RAM.')
+    :'تم إغلاق مشبكي شق الذاكرة بحركة تدريجية.');
   tab('info');return;
 }
 if(mode==='d'&&on.has(id))MBDisassembly.remove(id);else say(nm(id));tab('info')};
@@ -109,7 +114,17 @@ g.position.x+=(target.x-g.position.x)*km;
 g.position.z+=(target.z-g.position.z)*km;
 g.position.y+=(target.y-g.position.y)*km;
 if(Math.hypot(g.position.x-target.x,g.position.z-target.z,g.position.y-target.y)<.05){g.position.x=target.x;g.position.z=target.z;g.position.y=target.y;if(target.hide||(!on.has(i)&&mode==='d'))g.visible=false;delete anim[i]}}
-const d0=parts.dimm0?.userData;if(d0?.latches){for(const l of d0.latches){const tr=d0.latchesOpen?-l.side*.7:0;l.pivot.rotation.z+=(tr-l.pivot.rotation.z)*Math.min(1,km*1.6)}}
+// حركة فتح/إغلاق مشابك DIMM بسلاسة، لكل شق على حدة.
+for(let i=0;i<3;i++){
+  const data=parts['dimm'+i]?.userData;
+  if(!data?.latches)continue;
+  for(const latch of data.latches){
+    const targetAngle=data.latchesOpen?-latch.side*.78:0;
+    const smooth=1-Math.exp(-12*dt);
+    latch.pivot.rotation.z+=(targetAngle-latch.pivot.rotation.z)*smooth;
+    if(Math.abs(targetAngle-latch.pivot.rotation.z)<.002)latch.pivot.rotation.z=targetAngle;
+  }
+}
 const d=cd*Math.max(1,1.1/C.aspect);
 C.position.set(d*Math.sin(cph)*Math.sin(cth),d*Math.cos(cph),d*Math.sin(cph)*Math.cos(cth));C.up.set(-Math.cos(cph)*Math.sin(cth),Math.sin(cph),-Math.cos(cph)*Math.cos(cth));look.lerp(pan,kc);C.position.add(look);C.lookAt(look);workSurface.visible=benchGrid.visible=C.position.y>0;R.render(S,C)})();
 fit();setMode('e');
