@@ -39,7 +39,21 @@ for(const[obj,fn,f]of[[MBAssembly,'install',620],[MBDisassembly,'remove',460]]){
 new MutationObserver(()=>{if($('msg').classList.contains('bad')){tone(170,0,.18,'triangle');tone(140,.14,.2,'triangle');buzz([50,40,50])}}).observe($('msg'),{childList:true});
 button('snd','الصوت والاهتزاز','<path d="M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 010 6"/>',b=>{mute=!mute;b.style.opacity=mute?.4:1});
 // بدون إنترنت (يعمل على رابط https مثل GitHub Pages)
-if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+// يتحقق من نسخة Service Worker عند كل زيارة، ويحدّث الصفحة عند تفعيل نسخة جديدة.
+if('serviceWorker'in navigator&&location.protocol==='https:'){
+ const hadController=!!navigator.serviceWorker.controller;
+ let reloading=false;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{
+  if(!hadController||reloading)return;
+  reloading=true;
+  location.reload();
+ });
+ navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+  const check=()=>reg.update().catch(()=>{});
+  check();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+ }).catch(()=>{});
+}
 $('top').addEventListener('click',reset);
 // بوضع الاستكشاف تبقى رقاقة BIOS وبطارية CMOS مركبات على اللوحة
 function showOnBoard(){for(const id of ['bios','bat']){const g=parts[id],u=g.userData;g.visible=true;g.position.set(u.x,u.y,u.z);delete MBLab.anim[id]}}
