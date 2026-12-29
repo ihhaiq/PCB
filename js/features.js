@@ -4,7 +4,7 @@ function reset(){pan.set(0,0,0);dist=HOME}
 function focusPart(id){if(!parts[id]||id==='pcb')return;const b=new THREE.Box3().setFromObject(parts[id]);b.getCenter(pan);
 dist=Math.min(24,Math.max(11,b.getSize(V).length()*1.7+7));glow(parts[id]?id:0,0x16365f);setTimeout(()=>glow(id,0),1400)}
 let lastTap=0,lastX=0,lastY=0,wasNear=false;
-R.domElement.addEventListener('pointerup',e=>{if(moved>8)return;const now=performance.now(),id=hit(e),double=now-lastTap<320&&Math.hypot(e.clientX-lastX,e.clientY-lastY)<30;
+R.domElement.addEventListener('pointerup',e=>{if(moved>8||window.MBLab?._justDropped)return;const now=performance.now(),id=hit(e),double=now-lastTap<320&&Math.hypot(e.clientX-lastX,e.clientY-lastY)<30;
 lastTap=double?0:now;lastX=e.clientX;lastY=e.clientY;
 if(double){if(wasNear)reset();else if(id&&id!=='pcb')focusPart(id);else dist=16;return}
 wasNear=dist<HOME-4;if(id&&mode!=='d')focusPart(id)});

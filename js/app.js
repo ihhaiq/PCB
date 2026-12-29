@@ -41,14 +41,22 @@ const tr=$('tray');tr.innerHTML='';
 [...order].sort((a,b)=>nm(a).localeCompare(nm(b),'ar')).filter(i=>!on.has(i)).forEach(i=>{const b=document.createElement('button');b.className=strict&&i===t?'card nx':'card';b.innerHTML=`<img alt="" src="${thumb[i]}">${nm(i)}`;
 if(mode==='a')dragger(b,i);else b.onclick=()=>{show(i);tab('info')};tr.append(b)})}
 if($('strict'))$('strict').onchange=()=>render();
-function dragger(b,i){let im=null,x0,y0;
-const end=()=>{if(im)im.remove();im=null;x0=null;ghost.visible=false};
+let drag=null;
+function endDrag(){if(!drag)return;if(drag.im)drag.im.remove();drag=null;ghost.visible=false}
+addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.pid)return;
+if(!drag.im){if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<8)return;
+const im=new Image();im.src=thumb[drag.id];im.id='drag';document.body.append(im);drag.im=im;
+const tb=target(drag.id);tb.getSize(ghost.scale).addScalar(.3);tb.getCenter(ghost.position);ghost.visible=true;clearTimeout(timer)}
+drag.im.style.left=e.clientX+'px';drag.im.style.top=e.clientY+'px'},true);
+addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.pid)return;
+const{id,im}=drag;endDrag();if(!im)return say('اسحب '+nm(id)+' إلى اللوحة.');
+window.MBLab._justDropped=true;setTimeout(()=>window.MBLab._justDropped=false,80);
+try{drop(id,e)}catch(err){say('خطأ: '+(err&&err.message||err),true);console.error(err)}},true);
+addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.pid&&!drag.im)endDrag()},true);
+function dragger(b,i){
 b.oncontextmenu=e=>e.preventDefault();
-b.onpointerdown=e=>{x0=e.clientX;y0=e.clientY;b.setPointerCapture(e.pointerId)};
-b.onpointermove=e=>{if(x0==null)return;if(!im){if(Math.hypot(e.clientX-x0,e.clientY-y0)<8)return;im=new Image();im.src=thumb[i];im.id='drag';document.body.append(im);const tb=target(i);tb.getSize(ghost.scale).addScalar(.3);tb.getCenter(ghost.position);ghost.visible=true;clearTimeout(timer)}
-im.style.left=e.clientX+'px';im.style.top=e.clientY+'px'};
-b.onpointerup=e=>{const dragged=!!im;end();if(!dragged)return say('اسحب '+nm(i)+' إلى اللوحة.');drop(i,e)};
-b.onpointercancel=end}
+b.ondragstart=e=>e.preventDefault();
+b.onpointerdown=e=>{if(e.button&&e.button!==0)return;e.preventDefault();endDrag();drag={id:i,pid:e.pointerId,x0:e.clientX,y0:e.clientY,im:null}}}
 function drop(i,e){MBAssembly.drop(i,e)}
 function show(id){const u=parts[id].userData,box=$('info');box.innerHTML=`<h2>${u.name}</h2><p class="def">${u.info||'لا يوجد تعريف لهذه القطعة بعد.'}</p>`+(u.how?`<h3>طريقة التركيب</h3><p>${u.how}</p><h3>طريقة التفصيخ</h3><p>${u.off}</p>`:'');box.classList.remove('in');void box.offsetWidth;box.classList.add('in')}
 function finished(){if(!next())say(mode==='a'?LabTexts.completeAssembly:LabTexts.completeDisassembly)}
@@ -75,7 +83,7 @@ else{const dx=e.clientX-o.clientX,dy=e.clientY-o.clientY;moved+=Math.abs(dx)+Mat
 dist=Math.max(12,Math.min(65,dist));return}
 const id=hit(e),r=el.getBoundingClientRect(),t=$('tip');if(id!==hover){glow(hover,0);glow(id,0x16365f);hover=id}
 t.style.display=id?'block':'none';if(id){t.textContent=nm(id);t.style.left=Math.max(4,Math.min(e.clientX-r.left+12,r.width-t.offsetWidth-4))+'px';t.style.top=e.clientY-r.top+14+'px'}};
-el.onpointerup=e=>{P.delete(e.pointerId);mid=null;pinch=0;if(moved>8)return;
+el.onpointerup=e=>{if(!P.has(e.pointerId))return;P.delete(e.pointerId);mid=null;pinch=0;if(moved>8)return;
 const id=hit(e);if(!id)return;show(id);glow(hover,0);glow(id,0x16365f);hover=id;
 if(mode==='d'&&on.has(id))MBDisassembly.remove(id);else say(nm(id));tab('info')};
 el.onpointercancel=e=>P.delete(e.pointerId);

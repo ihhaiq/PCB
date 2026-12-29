@@ -39,7 +39,7 @@ window.MBAssembly = {
     }
     const targets=this.slots[id]||[id];
     const at=core.hit(event);
-    if(core.ray.intersectsBox(core.target(id).expandByScalar(1.0))||targets.includes(at)||targets.some(s=>core.parts[s]&&core.ray.intersectsBox(core.target(s).expandByScalar(.7)))){
+    if(core.ray.ray.intersectsBox(core.target(id).expandByScalar(1.0))||targets.includes(at)||targets.some(s=>core.parts[s]&&core.ray.ray.intersectsBox(core.target(s).expandByScalar(.7)))){
       this.install(id);
       return;
     }
