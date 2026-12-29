@@ -1,5 +1,5 @@
 // تحديث تلقائي للملفات عند فتح الموقع، مع الاحتفاظ بنسخة للعمل دون إنترنت.
-const CACHE = 'mb-lab-auto-v6';
+const CACHE = 'mb-lab-auto-v7';
 const FILES = [
   './',
   'index.html',

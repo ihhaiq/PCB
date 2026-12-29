@@ -17,13 +17,22 @@ window.MBAssembly = {
     if(!core||!core.parts[id])return;
     const group=core.parts[id];
     const selected=id==='ram'?core.parts[slotId]:null;
-    if(id==='ram'&&(!selected||!/^dimm[0-2]$/.test(slotId)))return;
+    if(id==='ram'){
+      if(!selected||!/^dimm[0-2]$/.test(slotId))return;
+      if(!selected.userData?.latchesOpen){
+        core.say('افتح قفل شق DIMM '+(Number(slotId.slice(-1))+1)+' أولاً قبل تركيب شريحة RAM.',true);
+        core.hint(slotId);
+        return;
+      }
+    }
+    if(core.on.has(id))return;
     core.on.add(id);
     group.visible=true;
     group.position.set(group.userData.x,group.userData.y+5,group.userData.z);
     if(id==='ram'){
       group.userData.installedSlot=slotId;
-      core.anim[id]={x:group.userData.x,y:group.userData.y,z:selected.position.z,hide:false};
+      group.position.x=selected.position.x;
+      core.anim[id]={x:selected.position.x,y:group.userData.y,z:selected.position.z,hide:false};
     }else core.anim[id]=group.userData.y;
     core.ghost.visible=false;
     core.say('تم تركيب '+core.name(id)+(id==='ram'?' في شق DIMM '+(Number(slotId.slice(-1))+1):''));

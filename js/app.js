@@ -5,6 +5,7 @@ window.MBLab={
  get mode(){return mode},
  targetHit,
  dimmSlotAt,
+ previewDimmSlot,
  name:id=>parts[id].userData.name,
  say,
  render,
@@ -29,24 +30,55 @@ function targetHit(id,e,pad=0){const g=parts[id];if(!g)return false;cast(e);cons
 // يعيد الشق الذي يقع المؤشر فوقه، مع اختيار أقرب شق عند تقاطع الشعاع.
 function dimmSlotAt(e){
  cast(e);
+ const ids=['dimm0','dimm1','dimm2'];
+ const groups=ids.map(id=>parts[id]).filter(g=>g&&g.visible);
+ groups.forEach(g=>g.updateMatrixWorld(true));
+ // التقط الشق من مجسماته الفعلية أولاً، بما فيها المشابك.
+ const intersections=ray.intersectObjects(groups,true);
+ for(const hit of intersections){
+  let node=hit.object;
+  while(node&&!/^dimm[0-2]$/.test(node.userData?.id||''))node=node.parent;
+  if(node)return node.userData.id;
+ }
+ // احتياط عند الحواف: افحص نقطة الشعاع على سطح الشقوق وقارنها بحدود كل شق.
+ const boardPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-.61);
+ const point=ray.ray.intersectPlane(boardPlane,new THREE.Vector3());
+ if(!point)return null;
  let chosen=null,nearest=Infinity;
- for(const id of ['dimm0','dimm1','dimm2']){
+ for(const id of ids){
   const g=parts[id];if(!g||!g.visible)continue;
   g.updateMatrixWorld(true);
-  const box=new THREE.Box3().setFromObject(g).expandByScalar(.025);
-  const point=ray.ray.intersectBox(box,new THREE.Vector3());
-  if(!point)continue;
-  const distance=ray.ray.origin.distanceTo(point);
+  const b=new THREE.Box3().setFromObject(g);
+  const insideX=point.x>=b.min.x-.10&&point.x<=b.max.x+.10;
+  const insideZ=point.z>=b.min.z-.025&&point.z<=b.max.z+.025;
+  if(!insideX||!insideZ)continue;
+  const distance=Math.abs(point.z-g.position.z);
   if(distance<nearest){nearest=distance;chosen=id;}
  }
  return chosen;
 }
-let timer;function hint(id){const b=target(id);b.getSize(ghost.scale).addScalar(.3);b.getCenter(ghost.position);ghost.visible=true;clearTimeout(timer);timer=setTimeout(()=>ghost.visible=false,4000)}
+let timer,slotPreview=null;
+function previewDimmSlot(id){
+ if(!/^dimm[0-2]$/.test(id||'')){
+  if(slotPreview){ghost.visible=false;slotPreview=null;}
+  return;
+ }
+ const g=parts[id];if(!g)return;
+ g.updateMatrixWorld(true);
+ const b=new THREE.Box3().setFromObject(g),size=b.getSize(new THREE.Vector3()),center=b.getCenter(new THREE.Vector3());
+ // شريط شفاف ضيق فوق الشق المحدد، يتنقل مع المؤشر ولا يبقى على DIMM ثابت.
+ ghost.position.set(center.x,b.max.y+.025,center.z);
+ ghost.scale.set(size.x+.12,.035,size.z+.12);
+ ghost.material.color.setHex(0x3195ff);
+ ghost.material.opacity=.30;
+ ghost.visible=true;slotPreview=id;clearTimeout(timer);
+}
+function hint(id){slotPreview=null;const b=target(id);b.getSize(ghost.scale).addScalar(.3);b.getCenter(ghost.position);ghost.material.color.setHex(0x1f5fbf);ghost.material.opacity=.4;ghost.visible=true;clearTimeout(timer);timer=setTimeout(()=>{if(!slotPreview)ghost.visible=false},4000)}
 
 const nm=id=>parts[id].userData.name;
 const next=()=>mode==='a'?order.find(i=>!on.has(i)):[...order].reverse().find(i=>on.has(i));
 function say(t,bad){$('msg').textContent=t;$('msg').className=bad?'bad':''}
-function setMode(m){mode=m;ghost.visible=false;
+function setMode(m){mode=m;slotPreview=null;clearTimeout(timer);ghost.visible=false;
 on=new Set(m==='d'?order:[]);window.MBLab.on=on;order.forEach(i=>{parts[i].visible=on.has(i);const u=parts[i].userData;parts[i].position.set(u.x,u.y,u.z);delete anim[i]});
 for(const id of ['dimm0','dimm1','dimm2']){const slot=parts[id],latches=slot?.userData?.latches;if(!slot||!latches)continue;slot.userData.latchesOpen=false;for(const l of latches)l.pivot.rotation.z=0}
 parts.ram.userData.installedSlot=m==='d'?'dimm0':null;
@@ -62,11 +94,14 @@ const tr=$('tray');tr.innerHTML='';
 if(mode==='a')dragger(b,i);else b.onclick=()=>{show(i);tab('info')};tr.append(b)})}
 if($('strict'))$('strict').onchange=()=>render();
 let drag=null;
-function endDrag(){if(!drag)return;if(drag.im)drag.im.remove();drag=null;ghost.visible=false}
+function endDrag(){if(!drag)return;if(drag.im)drag.im.remove();drag=null;slotPreview=null;ghost.visible=false}
 addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.pid)return;
 if(!drag.im){if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<8)return;
 const im=new Image();im.src=thumb[drag.id];im.id='drag';document.body.append(im);drag.im=im;
-const tb=target(drag.id);tb.getSize(ghost.scale).addScalar(.3);tb.getCenter(ghost.position);ghost.visible=true;clearTimeout(timer)}
+if(drag.id==='ram')ghost.visible=false;
+else{const tb=target(drag.id);tb.getSize(ghost.scale).addScalar(.3);tb.getCenter(ghost.position);ghost.visible=true;}
+clearTimeout(timer)}
+if(drag.id==='ram')previewDimmSlot(dimmSlotAt(e));
 drag.im.style.left=e.clientX+'px';drag.im.style.top=e.clientY+'px'},true);
 addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.pid)return;
 const{id,im}=drag;endDrag();if(!im)return say('اسحب '+nm(id)+' إلى اللوحة.');
@@ -86,7 +121,7 @@ function fit(){const w=view.clientWidth,h=view.clientHeight;R.setSize(w,h);C.asp
 new ResizeObserver(fit).observe(view);
 const ray=new THREE.Raycaster();
 window.MBLab.ray=ray;
-function cast(e){const r=R.domElement.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},C);return r}
+function cast(e){const r=R.domElement.getBoundingClientRect();C.updateMatrixWorld(true);ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},C);return r}
 function hit(e){cast(e);for(const h of ray.intersectObjects(Object.values(parts).filter(g=>g.visible),true)){let o=h.object;while(o&&!o.userData?.id)o=o.parent;if(o&&o.visible)return o.userData.id}return null}
 function glow(id,v){if(parts[id])parts[id].traverse(m=>{if(m.isMesh&&m.material?.emissive)m.material.emissive.setHex(v)})}
 const P=new Map();let moved=0,pinch=0;const el=R.domElement;
@@ -98,10 +133,14 @@ el.oncontextmenu=e=>e.preventDefault();
 el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);P.set(e.pointerId,e);if(P.size===1)moved=0;pinch=0;mid=null;if(P.size===2){const[a,b]=[...P.values()];pinch=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);mid=[(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2]}};
 el.onpointermove=e=>{const o=P.get(e.pointerId);
 if(o){P.set(e.pointerId,e);$('tip').style.display='none';
+if(slotPreview)previewDimmSlot(null);
 if(P.size===2){const[a,b]=[...P.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(pinch)dist*=pinch/d;pinch=d;const c=[(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2];if(mid)shift(c[0]-mid[0],c[1]-mid[1]);mid=c;moved=99}
 else{const dx=e.clientX-o.clientX,dy=e.clientY-o.clientY;moved+=Math.abs(dx)+Math.abs(dy);if(e.buttons&2||e.shiftKey)shift(dx,dy);else{th-=dx*.008*(Math.sin(ph)<0?-1:1);ph-=dy*.008}}
 dist=Math.max(12,Math.min(65,dist));return}
-const id=hit(e),r=el.getBoundingClientRect(),t=$('tip');if(id!==hover){glow(hover,0);glow(id,0x16365f);hover=id}
+const id=hit(e),r=el.getBoundingClientRect(),t=$('tip');
+const slotUnderPointer=(mode!=='e'||drag?.id==='ram')?dimmSlotAt(e):null;
+if(slotUnderPointer)previewDimmSlot(slotUnderPointer);else if(!drag&&slotPreview)previewDimmSlot(null);
+if(id!==hover){glow(hover,0);glow(id,0x16365f);hover=id}
 t.style.display=id?'block':'none';if(id){t.textContent=nm(id);t.style.left=Math.max(4,Math.min(e.clientX-r.left+12,r.width-t.offsetWidth-4))+'px';t.style.top=e.clientY-r.top+14+'px'}};
 el.onpointerup=e=>{if(!P.has(e.pointerId))return;P.delete(e.pointerId);mid=null;pinch=0;if(moved>8)return;
 const picked=hit(e);
@@ -111,7 +150,7 @@ const directDimm=/^dimm[0-2]$/.test(picked||'')?picked:null;
 const boxDimm=!directDimm?dimmSlotAt(e):null;
 const occupiedSlot=parts.ram?.userData?.installedSlot||'dimm0';
 const dimmId=directDimm||(boxDimm&&(!on.has('ram')||boxDimm!==occupiedSlot)?boxDimm:null);
-const id=dimmId||picked;if(!id)return;show(id);glow(hover,0);glow(id,0x16365f);hover=id;
+const id=dimmId||picked;if(!id)return;if(dimmId)previewDimmSlot(dimmId);show(id);glow(hover,0);glow(id,0x16365f);hover=id;
 if(dimmId&&parts[dimmId]?.userData?.latches){
   const data=parts[dimmId].userData;data.latchesOpen=!data.latchesOpen;
   const number=Number(dimmId.slice(-1))+1;
@@ -120,6 +159,7 @@ if(dimmId&&parts[dimmId]?.userData?.latches){
 }
 if(mode==='d'&&on.has(id))MBDisassembly.remove(id);else say(nm(id));tab('info')};
 el.onpointercancel=e=>P.delete(e.pointerId);
+el.addEventListener('pointerleave',()=>{if(!drag&&slotPreview)previewDimmSlot(null)});
 el.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(12,Math.min(65,dist*(e.deltaY>0?1.08:.92)))},{passive:false});
 $('zi').onclick=()=>dist=Math.max(12,dist*.85);$('zo').onclick=()=>dist=Math.min(65,dist*1.18);
 const under=new THREE.Mesh(new THREE.PlaneGeometry(20.6,795*K),new THREE.MeshBasicMaterial({map:new THREE.Texture(MBImages.back),toneMapped:false}));
@@ -131,7 +171,7 @@ let cth=th,cph=ph,cd=dist,last=performance.now();
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 (function loop(now=last){requestAnimationFrame(loop);const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
 const km=calm?1:1-Math.exp(-5*dt),kc=calm?1:1-Math.exp(-10*dt);
-const turn=Math.atan2(Math.sin(th-cth),Math.cos(th-cth));cth+=turn*kc;cph+=Math.atan2(Math.sin(ph-cph),Math.cos(ph-cph))*kc;cd+=(dist-cd)*kc;ghost.material.opacity=.4+.15*Math.sin(Date.now()/350);
+const turn=Math.atan2(Math.sin(th-cth),Math.cos(th-cth));cth+=turn*kc;cph+=Math.atan2(Math.sin(ph-cph),Math.cos(ph-cph))*kc;cd+=(dist-cd)*kc;if(!slotPreview)ghost.material.opacity=.4+.15*Math.sin(Date.now()/350);
 for(const i in anim){const g=parts[i];const target=typeof anim[i]==='number'?{x:g.userData.x??g.position.x,z:g.userData.z??g.position.z,y:anim[i],hide:false}:anim[i];
 g.position.x+=(target.x-g.position.x)*km;
 g.position.z+=(target.z-g.position.z)*km;

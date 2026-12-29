@@ -35,7 +35,7 @@ addEventListener('pointerdown',()=>{try{audio=audio||new (window.AudioContext||w
 function tone(f,t,d,type='sine'){if(mute||!audio)return;const o=audio.createOscillator(),g=audio.createGain(),s=audio.currentTime+t;o.type=type;o.frequency.value=f;
 g.gain.setValueAtTime(.12,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g).connect(audio.destination);o.start(s);o.stop(s+d)}
 const buzz=p=>{if(!mute)navigator.vibrate?.(p)};
-for(const[obj,fn,f]of[[MBAssembly,'install',620],[MBDisassembly,'remove',460]]){const old=obj[fn];obj[fn]=function(id){const n=MBLab.on.size;old.call(this,id);if(MBLab.on.size!==n){tone(f,0,.09);tone(f*1.5,.07,.14);buzz(25)}}}
+for(const[obj,fn,f]of[[MBAssembly,'install',620],[MBDisassembly,'remove',460]]){const old=obj[fn];obj[fn]=function(...args){const n=MBLab.on.size;const result=old.apply(this,args);if(MBLab.on.size!==n){tone(f,0,.09);tone(f*1.5,.07,.14);buzz(25)}return result}}
 new MutationObserver(()=>{if($('msg').classList.contains('bad')){tone(170,0,.18,'triangle');tone(140,.14,.2,'triangle');buzz([50,40,50])}}).observe($('msg'),{childList:true});
 button('snd','الصوت والاهتزاز','<path d="M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 010 6"/>',b=>{mute=!mute;b.style.opacity=mute?.4:1});
 // بدون إنترنت (يعمل على رابط https مثل GitHub Pages)
