@@ -30,7 +30,7 @@ h2{font-size:21px;font-weight:600;line-height:1.5;margin:4px 0 8px}h3{font-size:
 ol{margin:0;padding-inline-start:22px}li{padding:3px 0}li.done{color:var(--mut);text-decoration:line-through}li.now{color:var(--blue);font-weight:600}
 input[type=checkbox]{accent-color:var(--blue)}
 #tray{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.card{display:block;text-align:center;line-height:1.4;font-size:13px;padding:8px;cursor:grab;touch-action:pan-y;user-select:none;background:var(--page)}
+.card{display:block;text-align:center;line-height:1.4;font-size:13px;padding:8px;cursor:grab;touch-action:none;user-select:none;background:var(--page)}
 .card img{display:block;width:100%;pointer-events:none}.card.nx{border:2px solid var(--blue);background:var(--soft)}
 #drag{position:fixed;width:110px;pointer-events:none;z-index:9;transform:translate(-50%,-50%)}
 #catalogSearch{width:100%;font:inherit;border:1px solid var(--line);border-radius:6px;padding:7px 11px}
@@ -38,7 +38,7 @@ input[type=checkbox]{accent-color:var(--blue)}
 .catalogItem{border-bottom:1px solid var(--line);padding:10px 0}.catalogItem strong{display:block;font-weight:600}.catalogItem small{display:none}.catalogItem p{color:var(--mut);font-size:13px}
 body.shut{grid-template-columns:1fr}body.shut aside{display:none}
 [hidden]{display:none!important}
-@media(max-width:760px){body,body.shut{grid-template-columns:1fr;grid-template-rows:auto 55% minmax(0,1fr)}body.shut{grid-template-rows:auto minmax(0,1fr)}header{padding:8px 10px}.brand{width:100%}aside{border:0;border-top:1px solid var(--line)}#tray{display:flex;overflow-x:auto}.card{flex:0 0 110px;touch-action:pan-x}}
+@media(max-width:760px){body,body.shut{grid-template-columns:1fr;grid-template-rows:auto 55% minmax(0,1fr)}body.shut{grid-template-rows:auto minmax(0,1fr)}header{padding:8px 10px}.brand{width:100%}aside{border:0;border-top:1px solid var(--line)}#tray{display:flex;overflow-x:auto}.card{flex:0 0 110px;touch-action:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #cam{z-index:3}
 body,body.shut{grid-template-rows:minmax(0,1fr)}

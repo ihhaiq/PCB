@@ -1,11 +1,24 @@
 window.MBAssembly = {
+  slots:{
+    bios:['bios','biosS'],
+    bat:['bat','batS'],
+    cpu:['cpu','socket','cooler'],
+    cooler:['cooler','socket','cpu'],
+    ram:['ram','dimm0','dimm1','dimm2'],
+    ideC:['ideC','ide1','ide2'],
+    fddC:['fddC','fddS'],
+    vga:['vga','agp'],
+    nic:['nic','pci0','pci1','pci2'],
+    snd:['snd','isa0','isa1'],
+    pw:['pw','atx']
+  },
   install(id){
     const core=window.MBLab;
     if(!core||!core.parts[id])return;
     const group=core.parts[id];
     core.on.add(id);
     group.visible=true;
-    group.position.y=group.userData.y+5;
+    group.position.set(group.userData.x,group.userData.y+5,group.userData.z);
     core.anim[id]=group.userData.y;
     core.ghost.visible=false;
     core.say('تم تركيب '+core.name(id));
@@ -24,11 +37,12 @@ window.MBAssembly = {
       core.say(LabTexts.wrongOrder+' الخطوة الحالية: '+core.name(core.next()),true);
       return;
     }
-    if(core.ray.intersectsBox(core.target(id).expandByScalar(.7))){
+    const targets=this.slots[id]||[id];
+    const at=core.hit(event);
+    if(core.ray.intersectsBox(core.target(id).expandByScalar(1.0))||targets.includes(at)||targets.some(s=>core.parts[s]&&core.ray.intersectsBox(core.target(s).expandByScalar(.7)))){
       this.install(id);
       return;
     }
-    const at=core.hit(event);
     core.say(LabTexts.wrongPlace+(at&&at!=='pcb'?' وضعتها على '+core.name(at)+'. ':'')+' مكان '+core.name(id)+' الصحيح هو المضاء.',true);
     core.hint(id);
   }

@@ -56,7 +56,7 @@ part('pcb','اللوحة المطبوعة PCB','لوحة من فئة Socket 7 ت
 // مقبس المعالج
 at('socket','مقبس المعالج ZIF (Socket 7)','يثبت المعالج بدون ضغط: ترفع الذراع ثم يوضع المعالج وتنزل الذراع.',[154,418,276,198],(g,w,d)=>{box(g,w,.45,d,0xeee8d6);topFace(g,'socket',w,d,.45);const a=mesh(g,new THREE.CylinderGeometry(.08,.08,w,10),mats(0xc4c9cc,.8,.25),0,.35,-d/2-.12);a.rotation.z=Math.PI/2});
 function slot(id,name,info,r,key,c,h){at(id,name,info,r,(g,w,d)=>{box(g,w,h*.6,d,c);for(const s of[-1,1]){box(g,w,h*.4,d*.3,c,0,h*.6,s*d*.35);box(g,.18,h*.4,d*.4,c,s*(w/2-.09),h*.6)}topFace(g,key,w,d,h)})}
-[646,680,714].forEach((y,i)=>{slot('dimm'+i,'شق الذاكرة DIMM '+(i+1),'شق 168 إبرة لذاكرة SDRAM، وبطرفيه مشبكان يثبتانها.',[214,y,634,29],'dimm',0x17171a,.6);for(const x of[228,832])box(parts['dimm'+i],.55,.5,.45,0xf2efe2,PX(x)-parts['dimm'+i].position.x,.5)});
+[646,680,714].forEach((y,i)=>{slot('dimm'+i,'شق الذاكرة DIMM '+(i+1),'شق 168 إبرة لذاكرة SDRAM، وبطرفيه مشبكان يثبتانها.',[214,y,634,29],'dimm',0x17171a,.6);const latches=[];for(const [idx,x]of[[0,228],[1,832]]){const p=new THREE.Group();p.position.set(PX(x)-parts['dimm'+i].position.x,.5,0);box(p,.55,.5,.45,0xf2efe2,0,0,0);parts['dimm'+i].add(p);latches.push({pivot:p,side:idx===0?-1:1})}parts['dimm'+i].userData.latches=latches});
 slot('agp','شق AGP','شق بني مخصص لكارت الشاشة.',[472,380,302,42],'agp',0x5d3b1e,.65);
 [164,236,306].forEach((y,i)=>slot('pci'+i,'شق PCI رقم '+(i+1),'شق أبيض لكروت الشبكة والصوت والمودم، يعمل بتردد 33MHz.',[524,y,350,42],'pci',0xeeeadb,.65));
 [31,107].forEach((y,i)=>slot('isa'+i,'شق ISA رقم '+(i+1),'ناقل قديم طويل أسود لكروت التوسعة.',[366,y,576,42],'isa',0x141416,.7));
@@ -107,7 +107,7 @@ io('lpt','منفذ التوازي LPT (25 طرف)','منفذ أنثى ينقل 8
 io('com1','منفذ التوالي COM1 (9 أطراف)','منفذ ذكر ينقل البيانات بتاً بعد بت، ويستخدم للمودم والأجهزة القديمة.',592,g=>port(g,2.6,.9,.95,dsub('#14807a',9,.06,.55)));
 rem('pw','كيبل القدرة ATX','ينقل الكهرباء إلى اللوحة. يوصل آخراً ويفصل أولاً.','طابق لسان القفل واضغط حتى ينقفل.','اضغط لسان القفل ثم اسحب.',525,766,.75,g=>{box(g,4.1,.7,.95,0xe8e4d4);[0xd33333,0xf2c318,0x222222,0xe8761d,0x222222,0xd33333,0xf2c318,0x222222].forEach((c,i)=>box(g,.16,2.6,.16,c,i*.48-1.7,.7))});
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
-Object.values(parts).forEach(g=>g.children.forEach(m=>{m.castShadow=m.geometry.type!=='PlaneGeometry';m.receiveShadow=true}));
+Object.values(parts).forEach(g=>g.traverse(m=>{if(m.isMesh){m.castShadow=m.geometry.type!=='PlaneGeometry';m.receiveShadow=true}}));
 // بدل الأرضية والمربعات: هالة ناعمة تنسجم مع الخلفية الداكنة
 S.remove(benchGrid);
 {const c=document.createElement('canvas');c.width=c.height=512;const k=c.getContext('2d'),g=k.createRadialGradient(256,256,40,256,256,256);

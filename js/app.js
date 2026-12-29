@@ -21,7 +21,7 @@ const thumb={};(()=>{const r=new THREE.WebGLRenderer({antialias:true,alpha:true}
 for(const id of order){const s=new THREE.Scene(),g=parts[id].clone();g.position.set(0,0,0);g.visible=true;s.add(g,new THREE.AmbientLight(0xffffff,.7));const l=new THREE.DirectionalLight(0xffffff,.6);l.position.set(5,9,6);s.add(l);
 const b=new THREE.Box3().setFromObject(g),c=b.getCenter(new THREE.Vector3()),d=b.getSize(new THREE.Vector3()).length()*1.4,k=new THREE.PerspectiveCamera(40,220/170,.1,100);
 k.position.set(.75,.6,.5).normalize().multiplyScalar(d).add(c);k.lookAt(c);r.render(s,k);thumb[id]=r.domElement.toDataURL()}r.dispose()})();
-function target(id){const g=parts[id],v=g.visible,y=g.position.y;g.visible=true;g.position.y=g.userData.y;g.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(g);g.visible=v;g.position.y=y;return b}
+function target(id){const g=parts[id],v=g.visible,{x,y,z}=g.position;g.visible=true;if(g.userData.x!==undefined)g.position.set(g.userData.x,g.userData.y,g.userData.z);g.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(g);g.visible=v;g.position.set(x,y,z);return b}
 let timer;function hint(id){const b=target(id);b.getSize(ghost.scale).addScalar(.3);b.getCenter(ghost.position);ghost.visible=true;clearTimeout(timer);timer=setTimeout(()=>ghost.visible=false,4000)}
 
 const nm=id=>parts[id].userData.name;
@@ -29,21 +29,23 @@ const next=()=>mode==='a'?order.find(i=>!on.has(i)):[...order].reverse().find(i=
 function say(t,bad){$('msg').textContent=t;$('msg').className=bad?'bad':''}
 function setMode(m){mode=m;ghost.visible=false;
 on=new Set(m==='d'?order:[]);window.MBLab.on=on;order.forEach(i=>{parts[i].visible=on.has(i);const u=parts[i].userData;parts[i].position.set(u.x,u.y,u.z);delete anim[i]});
+const latches=parts.dimm0?.userData?.latches;if(latches){const open=!on.has('ram');for(const l of latches)l.pivot.rotation.z=open?-l.side*.65:0}
 ['a','d','e'].forEach((k,j)=>$(['mA','mD','mE'][j]).className=k===m?'sel':'');
 tab(m==='a'?'parts':m==='d'?'list':'info');
 say(m==='a'?LabTexts.assembleHint:m==='d'?LabTexts.disassembleHint:LabTexts.exploreHint);render()}
-function render(){const t=next();$('nx').hidden=mode==='e'||!t;if(t)$('nx').textContent=(mode==='a'?LabTexts.nextAssembly:LabTexts.nextDisassembly)+' '+nm(t);
+function render(){const t=next(),strict=$('strict')?.checked;$('nx').hidden=mode==='e'||!t||!strict;if(t)$('nx').textContent=(mode==='a'?LabTexts.nextAssembly:LabTexts.nextDisassembly)+' '+nm(t);
 $('progressBar').style.width=(mode==='e'?100:(on.size/order.length*100))+'%';
-$('steps').innerHTML=(mode==='d'?[...order].reverse():order).map(i=>`<li class="${(mode==='a')===on.has(i)?'done':i===t?'now':''}">${mode==='d'?'فك':'تركيب'} ${nm(i)}</li>`).join('');
+$('steps').innerHTML=(mode==='d'?[...order].reverse():order).map(i=>`<li class="${(mode==='a')===on.has(i)?'done':strict&&i===t?'now':''}">${mode==='d'?'فك':'تركيب'} ${nm(i)}</li>`).join('');
 $('th').textContent=mode==='a'?LabTexts.trayAssembly:mode==='d'?LabTexts.trayDisassembly:LabTexts.trayExplore;
 const tr=$('tray');tr.innerHTML='';
-[...order].sort((a,b)=>nm(a).localeCompare(nm(b),'ar')).filter(i=>!on.has(i)).forEach(i=>{const b=document.createElement('button');b.className=i===t?'card nx':'card';b.innerHTML=`<img alt="" src="${thumb[i]}">${nm(i)}`;
+[...order].sort((a,b)=>nm(a).localeCompare(nm(b),'ar')).filter(i=>!on.has(i)).forEach(i=>{const b=document.createElement('button');b.className=strict&&i===t?'card nx':'card';b.innerHTML=`<img alt="" src="${thumb[i]}">${nm(i)}`;
 if(mode==='a')dragger(b,i);else b.onclick=()=>{show(i);tab('info')};tr.append(b)})}
+if($('strict'))$('strict').onchange=()=>render();
 function dragger(b,i){let im=null,x0,y0;
-const end=()=>{if(im)im.remove();im=null;x0=null};
+const end=()=>{if(im)im.remove();im=null;x0=null;ghost.visible=false};
 b.oncontextmenu=e=>e.preventDefault();
 b.onpointerdown=e=>{x0=e.clientX;y0=e.clientY;b.setPointerCapture(e.pointerId)};
-b.onpointermove=e=>{if(x0==null)return;if(!im){if(Math.hypot(e.clientX-x0,e.clientY-y0)<8)return;im=new Image();im.src=thumb[i];im.id='drag';document.body.append(im);ghost.visible=false}
+b.onpointermove=e=>{if(x0==null)return;if(!im){if(Math.hypot(e.clientX-x0,e.clientY-y0)<8)return;im=new Image();im.src=thumb[i];im.id='drag';document.body.append(im);const tb=target(i);tb.getSize(ghost.scale).addScalar(.3);tb.getCenter(ghost.position);ghost.visible=true;clearTimeout(timer)}
 im.style.left=e.clientX+'px';im.style.top=e.clientY+'px'};
 b.onpointerup=e=>{const dragged=!!im;end();if(!dragged)return say('اسحب '+nm(i)+' إلى اللوحة.');drop(i,e)};
 b.onpointercancel=end}
@@ -57,8 +59,8 @@ new ResizeObserver(fit).observe(view);
 const ray=new THREE.Raycaster();
 window.MBLab.ray=ray;
 function cast(e){const r=R.domElement.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},C);return r}
-function hit(e){cast(e);for(const h of ray.intersectObjects(Object.values(parts).filter(g=>g.visible),true)){if(h.object.parent.visible)return h.object.parent.userData.id}return null}
-function glow(id,v){if(parts[id])parts[id].children.forEach(m=>m.material.emissive.setHex(v))}
+function hit(e){cast(e);for(const h of ray.intersectObjects(Object.values(parts).filter(g=>g.visible),true)){let o=h.object;while(o&&!o.userData?.id)o=o.parent;if(o&&o.visible)return o.userData.id}return null}
+function glow(id,v){if(parts[id])parts[id].traverse(m=>{if(m.isMesh&&m.material?.emissive)m.material.emissive.setHex(v)})}
 const P=new Map();let moved=0,pinch=0;const el=R.domElement;
 // تحريك اللوحة على الشاشة بدون تدوير
 const pan=new THREE.Vector3(),look=new THREE.Vector3();let mid=null;
@@ -94,6 +96,7 @@ g.position.x+=(target.x-g.position.x)*km;
 g.position.z+=(target.z-g.position.z)*km;
 g.position.y+=(target.y-g.position.y)*km;
 if(Math.hypot(g.position.x-target.x,g.position.z-target.z,g.position.y-target.y)<.05){g.position.x=target.x;g.position.z=target.z;g.position.y=target.y;if(target.hide||(!on.has(i)&&mode==='d'))g.visible=false;delete anim[i]}}
+const latches=parts.dimm0?.userData?.latches;if(latches){const open=!on.has('ram');for(const l of latches){const tr=open?-l.side*.65:0;l.pivot.rotation.z+=(tr-l.pivot.rotation.z)*km}}
 const d=cd*Math.max(1,1.1/C.aspect);
 C.position.set(d*Math.sin(cph)*Math.sin(cth),d*Math.cos(cph),d*Math.sin(cph)*Math.cos(cth));C.up.set(-Math.cos(cph)*Math.sin(cth),Math.sin(cph),-Math.cos(cph)*Math.cos(cth));look.lerp(pan,kc);C.position.add(look);C.lookAt(look);workSurface.visible=benchGrid.visible=C.position.y>0;R.render(S,C)})();
 fit();setMode('e');
