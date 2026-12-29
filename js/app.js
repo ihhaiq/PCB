@@ -3,6 +3,8 @@ const ghost=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMater
 window.MBLab={
  parts,order,on,anim,ghost,
  get mode(){return mode},
+ targetHit,
+ dimmSlotAt,
  name:id=>parts[id].userData.name,
  say,
  render,
@@ -22,6 +24,23 @@ for(const id of order){const s=new THREE.Scene(),g=parts[id].clone();g.position.
 const b=new THREE.Box3().setFromObject(g),c=b.getCenter(new THREE.Vector3()),d=b.getSize(new THREE.Vector3()).length()*1.4,k=new THREE.PerspectiveCamera(40,220/170,.1,100);
 k.position.set(.75,.6,.5).normalize().multiplyScalar(d).add(c);k.lookAt(c);r.render(s,k);thumb[id]=r.domElement.toDataURL()}r.dispose()})();
 function target(id){const g=parts[id],v=g.visible,{x,y,z}=g.position;g.visible=true;if(g.userData.x!==undefined)g.position.set(g.userData.x,g.userData.y,g.userData.z);g.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(g);g.visible=v;g.position.set(x,y,z);return b}
+// فحص موضع القطعة بعد نقلها مؤقتاً إلى موضعها الصحيح، مع تحديث مصفوفات العالم قبل وبعد الفحص.
+function targetHit(id,e,pad=0){const g=parts[id];if(!g)return false;cast(e);const oldPos=g.position.clone(),oldVisible=g.visible;g.visible=true;if(g.userData.x!==undefined)g.position.set(g.userData.x,g.userData.y,g.userData.z);g.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(g).expandByScalar(pad);const ok=ray.ray.intersectsBox(b);g.position.copy(oldPos);g.visible=oldVisible;g.updateMatrixWorld(true);return ok;}
+// يعيد الشق الذي يقع المؤشر فوقه، مع اختيار أقرب شق عند تقاطع الشعاع.
+function dimmSlotAt(e){
+ cast(e);
+ let chosen=null,nearest=Infinity;
+ for(const id of ['dimm0','dimm1','dimm2']){
+  const g=parts[id];if(!g||!g.visible)continue;
+  g.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(g).expandByScalar(.025);
+  const point=ray.ray.intersectBox(box,new THREE.Vector3());
+  if(!point)continue;
+  const distance=ray.ray.origin.distanceTo(point);
+  if(distance<nearest){nearest=distance;chosen=id;}
+ }
+ return chosen;
+}
 let timer;function hint(id){const b=target(id);b.getSize(ghost.scale).addScalar(.3);b.getCenter(ghost.position);ghost.visible=true;clearTimeout(timer);timer=setTimeout(()=>ghost.visible=false,4000)}
 
 const nm=id=>parts[id].userData.name;
@@ -29,7 +48,8 @@ const next=()=>mode==='a'?order.find(i=>!on.has(i)):[...order].reverse().find(i=
 function say(t,bad){$('msg').textContent=t;$('msg').className=bad?'bad':''}
 function setMode(m){mode=m;ghost.visible=false;
 on=new Set(m==='d'?order:[]);window.MBLab.on=on;order.forEach(i=>{parts[i].visible=on.has(i);const u=parts[i].userData;parts[i].position.set(u.x,u.y,u.z);delete anim[i]});
-for(let i=0;i<3;i++){const slot=parts['dimm'+i];if(slot?.userData?.latches){slot.userData.latchesOpen=false;for(const latch of slot.userData.latches)latch.pivot.rotation.z=0}}
+for(const id of ['dimm0','dimm1','dimm2']){const slot=parts[id],latches=slot?.userData?.latches;if(!slot||!latches)continue;slot.userData.latchesOpen=false;for(const l of latches)l.pivot.rotation.z=0}
+parts.ram.userData.installedSlot=m==='d'?'dimm0':null;
 ['a','d','e'].forEach((k,j)=>$(['mA','mD','mE'][j]).className=k===m?'sel':'');
 tab(m==='a'?'parts':m==='d'?'list':'info');
 say(m==='a'?LabTexts.assembleHint:m==='d'?LabTexts.disassembleHint:LabTexts.exploreHint);render()}
@@ -84,15 +104,18 @@ dist=Math.max(12,Math.min(65,dist));return}
 const id=hit(e),r=el.getBoundingClientRect(),t=$('tip');if(id!==hover){glow(hover,0);glow(id,0x16365f);hover=id}
 t.style.display=id?'block':'none';if(id){t.textContent=nm(id);t.style.left=Math.max(4,Math.min(e.clientX-r.left+12,r.width-t.offsetWidth-4))+'px';t.style.top=e.clientY-r.top+14+'px'}};
 el.onpointerup=e=>{if(!P.has(e.pointerId))return;P.delete(e.pointerId);mid=null;pinch=0;if(moved>8)return;
-const id=hit(e);if(!id)return;show(id);glow(hover,0);glow(id,0x16365f);hover=id;
-// شريحة RAM الموجودة في النموذج تقابل شق DIMM الأول (dimm0).
-if(id==='dimm0'&&parts.dimm0?.userData?.latches&&((mode==='a'&&!on.has('ram'))||(mode==='d'&&on.has('ram')))){
-  const memorySlot=parts.dimm0;
-  memorySlot.userData.latchesOpen=!memorySlot.userData.latchesOpen;
-  const opened=memorySlot.userData.latchesOpen;
-  say(opened
-    ?(mode==='a'?'تم فتح مشبكي شق الذاكرة بحركة تدريجية. يمكنك الآن تركيب شريحة RAM.':'تم فتح مشبكي شق الذاكرة. يمكنك الآن فك شريحة RAM.')
-    :'تم إغلاق مشبكي شق الذاكرة بحركة تدريجية.');
+const picked=hit(e);
+// عند عدم وجود RAM فوق اللوحة نستخدم حدود كل شق لالتقاطه بدقة،
+// أما عند وجودها فنلتقط المشبكين الظاهرين مباشرةً حتى لا تُحسب نقرة RAM كنقرة قفل.
+const directDimm=/^dimm[0-2]$/.test(picked||'')?picked:null;
+const boxDimm=!directDimm?dimmSlotAt(e):null;
+const occupiedSlot=parts.ram?.userData?.installedSlot||'dimm0';
+const dimmId=directDimm||(boxDimm&&(!on.has('ram')||boxDimm!==occupiedSlot)?boxDimm:null);
+const id=dimmId||picked;if(!id)return;show(id);glow(hover,0);glow(id,0x16365f);hover=id;
+if(dimmId&&parts[dimmId]?.userData?.latches){
+  const data=parts[dimmId].userData;data.latchesOpen=!data.latchesOpen;
+  const number=Number(dimmId.slice(-1))+1;
+  say((data.latchesOpen?'تم فتح':'تم إغلاق')+' قفل شق الذاكرة DIMM '+number+'. '+(data.latchesOpen?'يمكنك الآن تركيب الرام في هذا الشق.':''));
   tab('info');return;
 }
 if(mode==='d'&&on.has(id))MBDisassembly.remove(id);else say(nm(id));tab('info')};
@@ -114,17 +137,7 @@ g.position.x+=(target.x-g.position.x)*km;
 g.position.z+=(target.z-g.position.z)*km;
 g.position.y+=(target.y-g.position.y)*km;
 if(Math.hypot(g.position.x-target.x,g.position.z-target.z,g.position.y-target.y)<.05){g.position.x=target.x;g.position.z=target.z;g.position.y=target.y;if(target.hide||(!on.has(i)&&mode==='d'))g.visible=false;delete anim[i]}}
-// حركة فتح/إغلاق مشابك DIMM بسلاسة، لكل شق على حدة.
-for(let i=0;i<3;i++){
-  const data=parts['dimm'+i]?.userData;
-  if(!data?.latches)continue;
-  for(const latch of data.latches){
-    const targetAngle=data.latchesOpen?-latch.side*.78:0;
-    const smooth=1-Math.exp(-12*dt);
-    latch.pivot.rotation.z+=(targetAngle-latch.pivot.rotation.z)*smooth;
-    if(Math.abs(targetAngle-latch.pivot.rotation.z)<.002)latch.pivot.rotation.z=targetAngle;
-  }
-}
+for(const id of ['dimm0','dimm1','dimm2']){const data=parts[id]?.userData;if(!data?.latches)continue;for(const l of data.latches){const tr=data.latchesOpen?-l.side*.7:0;l.pivot.rotation.z+=(tr-l.pivot.rotation.z)*Math.min(1,km*1.6)}}
 const d=cd*Math.max(1,1.1/C.aspect);
 C.position.set(d*Math.sin(cph)*Math.sin(cth),d*Math.cos(cph),d*Math.sin(cph)*Math.cos(cth));C.up.set(-Math.cos(cph)*Math.sin(cth),Math.sin(cph),-Math.cos(cph)*Math.cos(cth));look.lerp(pan,kc);C.position.add(look);C.lookAt(look);workSurface.visible=benchGrid.visible=C.position.y>0;R.render(S,C)})();
 fit();setMode('e');

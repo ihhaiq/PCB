@@ -1,52 +1,25 @@
 window.MBDisassembly = {
-  remove(id) {
-    const core = window.MBLab;
-
-    if (!core || !core.parts[id]) return;
-
-    // التحقق من ترتيب الفك
-    if (
-      document.getElementById('strict').checked &&
-      id !== core.next()
-    ) {
-      core.say(
-        'لا يمكن فكها الآن. فك أولاً: ' +
-        core.name(core.next()),
-        true
-      );
+  remove(id){
+    const core=window.MBLab;
+    if(!core||!core.parts[id])return;
+    if(document.getElementById('strict').checked&&id!==core.next()){
+      core.say('لا يمكن فكها الآن. فك أولاً: '+core.name(core.next()),true);
       return;
     }
-
-    // يجب فتح أقفال DIMM قبل فك RAM
-    if (
-      id === 'ram' &&
-      !core.parts.dimm0?.userData?.latchesOpen
-    ) {
-      core.say(
-        'افتح مشبكي شق DIMM أولاً بالضغط على الشق قبل فك شريحة RAM.',
-        true
-      );
-
-      core.hint('dimm0');
-      return;
+    const group=core.parts[id];
+    if(id==='ram'){
+      const slotId=group.userData.installedSlot||'dimm0';
+      const slot=core.parts[slotId],number=Number(slotId.slice(-1))+1;
+      if(!slot?.userData?.latchesOpen){
+        core.say('افتح قفل شق DIMM '+number+' أولاً لفك شريحة RAM.',true);
+        core.hint(slotId);
+        return;
+      }
+      group.userData.installedSlot=null;
     }
-
-    const group = core.parts[id];
-
     core.on.delete(id);
-
-    core.anim[id] = {
-      x: 14,
-      z: -10,
-      y: group.userData.y + 7,
-      hide: true
-    };
-
-    core.say(
-      'تم رفع ' + core.name(id) +
-      ' وإرساله إلى مخزن القطع'
-    );
-
+    core.anim[id]={x:14,z:-10,y:group.userData.y+7,hide:true};
+    core.say('تم رفع '+core.name(id)+' وإرساله إلى مخزن القطع');
     core.render();
     core.finished();
   }
