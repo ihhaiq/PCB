@@ -93,18 +93,92 @@ rem('fddC','كيبل القرص المرن','يربط مشغل الأقراص ا
 rem('vga','كارت الشاشة AGP','يعالج الصورة ويرسلها إلى الشاشة.','اضغطه عمودياً في شق AGP ثم ثبت البرغي.','فك البرغي ثم اسحبه عمودياً.',623,401,.5,g=>card(g,7,0x1d6b4f));
 rem('nic','كارت الشبكة PCI','يربط الحاسوب بالشبكة.','اضغطه في شق PCI ثم ثبت البرغي.','فك البرغي ثم اسحبه من طرفيه.',699,257,.5,g=>card(g,7.8,0x1f5f8b));
 rem('snd','كارت الصوت ISA','لإدخال وإخراج الصوت.','اضغطه بالتساوي في شق ISA ثم ثبت البرغي.','فك البرغي وأخرجه بهز خفيف.',654,52,.55,g=>card(g,12.5,0x7a3d52));
-function faceTex(w,h,draw){const c=document.createElement('canvas');c.width=w*200;c.height=h*200;const k=c.getContext('2d');k.scale(200,200);k.fillStyle='#c6c9cc';k.fillRect(0,0,w,h);k.strokeStyle='#777c82';k.lineWidth=.04;k.strokeRect(.02,.02,w-.04,h-.04);draw(k);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t}
-function dot(k,x,y,r,c,n=20){k.fillStyle=c;k.beginPath();for(let i=0;i<=n;i++){const a=i/n*Math.PI*2;k.lineTo(x+r*Math.cos(a),y+r*Math.sin(a))}k.fill()}
-function port(g,w,h,y,draw){box(g,.8,h,w,0xc6c9cc,0,y,0,.35,.35);const f=mesh(g,new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:faceTex(w,h,draw),roughness:.45,metalness:.2}),.406,y+h/2,0);f.rotation.y=Math.PI/2}
-function dsub(color,pins,hole,pw){return k=>{for(const x of[.22,2.38]){dot(k,x,.45,.17,'#8d9298',6);dot(k,x,.45,.11,'#d9dbdd');dot(k,x,.45,.06,'#222')}
-const shape=(m,c)=>{k.fillStyle=c;k.beginPath();k.moveTo(1.3-pw-m,.16-m);k.lineTo(1.3+pw+m,.16-m);k.lineTo(1.3+pw-.12+m,.74+m);k.lineTo(1.3-pw+.12-m,.74+m);k.fill()};shape(.07,'#eef0f1');shape(0,color);
-const n=Math.ceil(pins/2),step=(pw*2-.36)/(n-1);for(let i=0;i<pins;i++){const r=i<n?0:1,x=1.3-pw+.18+(r?i-n+.5:i)*step;dot(k,x,.34+r*.22,hole,pins<10?'#e8c35a':'#111')}}}
-function ps2(color){return k=>{dot(k,.5,.5,.41,'#8d9298');dot(k,.5,.5,.36,color);for(const[x,y]of[[-.2,-.04],[.2,-.04],[-.17,.14],[.17,.14],[-.08,.23],[.08,.23]])dot(k,.5+x,.5+y,.045,'#17171a');k.fillStyle='#17171a';k.fillRect(.43,.24,.14,.2)}}
-function io(id,name,info,py,build){part(id,name,info,PX(1006),PZ(py),build)}
-io('usb','منافذ USB','منفذان فوق بعض. ناقل توالي يدعم التوصيل أثناء التشغيل ويغذي الأجهزة بالطاقة.',731,g=>port(g,1,1.5,0,k=>{for(const y of[.2,.85]){k.fillStyle='#17171a';k.fillRect(.12,y,.76,.42);k.fillStyle='#f1f1ec';k.fillRect(.18,y+.22,.64,.12);k.fillStyle='#e8c35a';for(let i=0;i<4;i++)k.fillRect(.25+i*.14,y+.22,.07,.05)}}));
-io('ps2','منفذا PS/2','الأخضر للماوس والبنفسجي للوحة المفاتيح، وهما فوق بعض. يوصلان والحاسوب مطفأ.',682,g=>{port(g,1,1,0,ps2('#8a6fd0'));port(g,1,1,1,ps2('#19a974'))});
-io('lpt','منفذ التوازي LPT (25 طرف)','منفذ أنثى ينقل 8 بتات معاً، ويستخدم للطابعات القديمة.',592,g=>port(g,2.6,.9,0,dsub('#8e2f5c',25,.038,.92)));
-io('com1','منفذ التوالي COM1 (9 أطراف)','منفذ ذكر ينقل البيانات بتاً بعد بت، ويستخدم للمودم والأجهزة القديمة.',592,g=>port(g,2.6,.9,.95,dsub('#14807a',9,.06,.55)));
+// ===== المنافذ الخلفية: مجسمات حقيقية مطابقة لصور اللوحة المرجعية =====
+// u على امتداد حافة اللوحة، y الارتفاع، x للخارج من الحافة
+const METAL=0xd6d7d3,METAL2=0x9b9da0,HOLE=0x040405,GOLD=0xe0ad45;
+const canvasTex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=8;return t};
+// محيط استوديو بسيط (سقف فاتح ونوافذ ضوء) تنعكس عليه القطع المعدنية
+const ENV=canvasTex(512,256,(k,w,h)=>{const g=k.createLinearGradient(0,0,0,h);[[0,'#ffffff'],[.3,'#e4e8ee'],[.5,'#b8b6b0'],[.58,'#7d766a'],[1,'#b5a98e']].forEach(([o,c])=>g.addColorStop(o,c));k.fillStyle=g;k.fillRect(0,0,w,h);
+for(const[x,y,a,b]of[[20,40,70,60],[170,25,40,90],[300,50,110,35],[450,30,30,80]]){k.fillStyle='#fff';k.fillRect(x,y,a,b)}for(const x of[120,260,400]){k.fillStyle='#2b2b2e';k.fillRect(x,60,24,80)}});
+ENV.mapping=THREE.EquirectangularReflectionMapping;ENV.encoding=THREE.sRGBEncoding;
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const GRIME=canvasTex(256,256,(k,w,h)=>{k.fillStyle='#f2f2f0';k.fillRect(0,0,w,h);for(let i=0;i<120;i++){k.fillStyle=`rgba(${90+rnd()*40},${75+rnd()*30},55,${.02+rnd()*.05})`;k.beginPath();k.arc(rnd()*w,rnd()*h,1+rnd()*rnd()*22,0,7);k.fill()}
+for(let i=0;i<420;i++){k.fillStyle=rnd()<.5?'rgba(255,255,255,.35)':'rgba(60,60,60,.10)';k.fillRect(rnd()*w,rnd()*h,6+rnd()*30,1)}});
+GRIME.wrapS=GRIME.wrapT=THREE.RepeatWrapping;GRIME.encoding=THREE.sRGBEncoding;
+const lin=c=>new THREE.Color(c).convertSRGBToLinear(),cache={};
+// معدن أو بلاستيك حسب اللون
+function pmat(color){const metal=[METAL,METAL2,GOLD].includes(color),key=color;if(cache[key])return cache[key];
+return cache[key]=color===HOLE?new THREE.MeshBasicMaterial({color:lin(color)}):new THREE.MeshStandardMaterial({color:lin(color),map:metal&&color!==GOLD?GRIME:null,metalness:metal?.92:0,roughness:color===GOLD?.22:metal?.34:.42,envMap:ENV,envMapIntensity:metal?1.3:.35})}
+function pbox(g,w,h,d,color,x=0,y=0,z=0){return mesh(g,new THREE.BoxGeometry(w,h,d),pmat(color).clone(),x,y+h/2,z)}
+// حواف مشطوفة صغيرة حتى تلتقط الضوء
+function rbox(g,w,h,d,color,x=0,y=0,z=0,r=.05){const o=slab(g,rrect(d-2*r,h-2*r,r,0,0),w-2*r,color,x-w/2+r,r);o.position.y=y+h/2;o.position.z=z;return o}
+function rrect(w,h,r,u=0,v=0,P=THREE.Shape){const s=new P(),a=u-w/2,b=v-h/2;s.moveTo(a+r,b);s.lineTo(a+w-r,b);s.quadraticCurveTo(a+w,b,a+w,b+r);s.lineTo(a+w,b+h-r);s.quadraticCurveTo(a+w,b+h,a+w-r,b+h);s.lineTo(a+r,b+h);s.quadraticCurveTo(a,b+h,a,b+h-r);s.lineTo(a,b+r);s.quadraticCurveTo(a,b,a+r,b);return s}
+function circ(r,u=0,v=0,P=THREE.Path){const s=new P();s.absarc(u,v,r,0,Math.PI*2,false);return s}
+// شكل حرف D: الضلع العلوي (جهة البعد عن اللوحة) أعرض
+function dshape(w,h,v,P=THREE.Shape){const s=new P(),t=w/2,b=w/2-h*.2,r=h*.2,y0=v-h/2,y1=v+h/2;s.moveTo(-t+r,y1);s.lineTo(t-r,y1);s.quadraticCurveTo(t,y1,t-r*.25,y1-r);s.lineTo(b,y0+r*.7);s.quadraticCurveTo(b-r*.15,y0,b-r,y0);s.lineTo(-b+r,y0);s.quadraticCurveTo(-b+r*.15,y0,-b,y0+r*.7);s.lineTo(-t+r*.25,y1-r);s.quadraticCurveTo(-t,y1,-t+r,y1);return s}
+// لوح بسمك معين، وجهه باتجاه +x ويبدأ من x
+function slab(g,shape,depth,color,x,bevel=.012){const geo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:bevel>0,bevelThickness:bevel,bevelSize:bevel,bevelOffset:0,bevelSegments:2,curveSegments:24});
+const o=mesh(g,geo,pmat(color).clone(),x,0,0);o.rotation.y=Math.PI/2;return o}
+function rod(g,r,len,color,x,y,z,seg=14){const o=mesh(g,new THREE.CylinderGeometry(r,r,len,seg),pmat(color).clone(),x,y,z);o.rotation.z=Math.PI/2;return o}
+function torus(g,r,t,color,x,y,z){const o=mesh(g,new THREE.TorusGeometry(r,t,8,32),pmat(color).clone(),x,y,z);o.rotation.y=Math.PI/2;return o}
+function jackScrew(g,x,y,z){rod(g,.205,.04,METAL2,x,y,z,28);
+const hex=new THREE.Shape();for(let i=0;i<6;i++){const a=i*Math.PI/3+.25;hex[i?'lineTo':'moveTo'](.18*Math.cos(a),.18*Math.sin(a))}hex.holes.push(circ(.095));
+const o=slab(g,hex,.22,METAL,x+.03,.018);o.position.y=y;o.position.z=z;rod(g,.1,.02,HOLE,x+.04,y,z);
+torus(g,.108,.016,METAL,x+.27,y,z);for(const[i,r]of[.085,.068].entries())torus(g,r,.008,METAL2,x+.2-i*.07,y,z)}
+// غلاف D: صفيحة معدنية، إطار بارز، ثم العازل البلاستيكي بأطرافه أو فتحاته
+function dPort(g,{w,h,y,z,color,rows,dw,dh,male}){const q=new THREE.Group();q.position.z=z;g.add(q);
+const plate=rrect(w,h,.07,0,y);plate.holes.push(dshape(dw+.14,dh+.14,y,THREE.Path));slab(q,plate,.07,METAL,.3,.018);
+const rim=dshape(dw+.14,dh+.14,y);rim.holes.push(dshape(dw,dh,y,THREE.Path));slab(q,rim,.28,METAL,.36,.016);
+const face=male?.34:.54,ins=dshape(dw,dh,y),at=[];
+rows.forEach((n,r)=>{const step=(dw-.34)/(rows[0]-1);for(let i=0;i<n;i++)at.push([(i-(n-1)/2)*step,y+(r?-1:1)*dh*.17])});
+if(!male)at.forEach(([u,v])=>ins.holes.push(circ(.045,u,v)));
+slab(q,ins,.06,color,face,0);slab(q,dshape(dw,dh,y),.02,male?color:HOLE,face-(male?.04:.08),0);
+if(male){for(const v of[-1,1])pbox(q,.04,.05,dw*.34,color,face+.07,y+v*dh*.36-.025,0)}else at.forEach(([u,v])=>torus(q,.052,.009,color,face+.066,v,-u));
+if(male)at.forEach(([u,v])=>{rod(q,.052,.02,HOLE,face+.065,v,-u);rod(q,.03,.24,GOLD,face+.16,v,-u);mesh(q,new THREE.SphereGeometry(.031,10,10),pmat(GOLD).clone(),face+.28,v,-u)});
+for(const s of[-1,1])jackScrew(q,.38,y,s*(w/2-.22))}
+function io(id,name,info,z,build){part(id,name,info,PX(1006),z,build)}
+
+io('usb','منافذ USB','منفذان فوق بعض. ناقل توالي يدعم التوصيل أثناء التشغيل ويغذي الأجهزة بالطاقة.',6.75,g=>{
+const face=rrect(1.18,1.26,.04,0,.66),slots=[.37,.95];slots.forEach(v=>face.holes.push(rrect(.98,.4,.02,0,v,THREE.Path)));slab(g,face,.52,METAL,-.06);
+rbox(g,.86,1.26,1.18,METAL,-.49,.03,0,.035);
+for(const v of slots){pbox(g,.02,.4,.98,HOLE,-.04,v-.2,0);pbox(g,.48,.14,.82,0x17181b,.19,v-.01,0);for(let i=0;i<4;i++){pbox(g,.42,.016,.075,GOLD,.2,v-.026,(i-1.5)*.18)}
+// إطار الفتحة البارز ونوابض التثبيت
+const lip=rrect(1.08,.5,.04,0,v);lip.holes.push(rrect(.98,.4,.02,0,v,THREE.Path));slab(g,lip,.025,METAL,.475,.008);
+for(const u of[-1,1]){pbox(g,.3,.035,.17,METAL2,.28,v+.158,u*.24);pbox(g,.2,.035,.14,METAL2,.28,v-.19,u*.24)}}
+for(const u of[-1,1]){pbox(g,.05,.16,.24,METAL,.5,1.28,u*.3).rotation.z=-.5;pbox(g,.34,.006,.2,HOLE,-.28,1.288,u*.28);pbox(g,.3,.012,.08,METAL,-.25,1.292,u*.28);pbox(g,.012,.9,.03,METAL2,-.34,.22,u*.592);pbox(g,.1,.3,.06,METAL,-.6,-.02,u*.6)}
+const txt=canvasTex(256,64,k=>{k.fillStyle='#3a3a3c';k.font='bold 40px monospace';k.fillText('P221  A3',20,46)});const m=mesh(g,new THREE.PlaneGeometry(.5,.125),new THREE.MeshBasicMaterial({map:txt,transparent:true,depthWrite:false}),-.72,1.296,0);m.rotation.set(-Math.PI/2,0,Math.PI/2)});
+
+io('ps2','منفذا PS/2','الأخضر للماوس والبنفسجي للوحة المفاتيح، وهما فوق بعض. يوصلان والحاسوب مطفأ.',8.08,g=>{
+const face=rrect(1.18,2.3,.04,0,1.17),jacks=[[.62,0x5a4d9c],[1.72,0x12a386]];jacks.forEach(([v])=>face.holes.push(circ(.41,0,v)));slab(g,face,.4,METAL,.06,.018);
+rbox(g,1.28,2.3,1.18,METAL,-.58,.02,0,.04);
+for(const[v,color]of jacks){rod(g,.41,.02,HOLE,.07,v,0,32);torus(g,.415,.028,METAL,.475,v,0);torus(g,.36,.014,METAL2,.4,v,0);
+const ins=circ(.31,0,v,THREE.Shape);for(const[u,d]of[[-.2,.04],[.2,.04],[-.17,-.13],[.17,-.13],[-.07,-.22],[.07,-.22]])ins.holes.push(circ(.045,u,v+d));
+ins.holes.push(rrect(.14,.18,.02,0,v+.13,THREE.Path));slab(g,ins,.24,color,.16,.012);
+// أخاديد حافة العازل، وتماسات معدنية داخل الفتحات
+for(let i=0;i<8;i++){const a=i/8*Math.PI*2+.39;rod(g,.028,.03,HOLE,.405,v+.3*Math.sin(a),.3*Math.cos(a))}
+for(const[u,d]of[[-.2,.04],[.2,.04],[-.17,-.13],[.17,-.13],[-.07,-.22],[.07,-.22]])rod(g,.018,.08,GOLD,.17,v+d,-u);rod(g,.02,.02,HOLE,.415,v,0)}
+// خطوط الكبس على الغلاف
+for(const x of[-.22,-.72]){pbox(g,.035,.018,.9,METAL,x,2.318,0);pbox(g,.012,.012,.9,METAL2,x-.04,2.318,0)}
+for(const u of[-1,1]){pbox(g,.012,1.7,.01,METAL2,-.35,.3,u*.592);pbox(g,.14,.28,.07,METAL,-.9,-.02,u*.6)}});
+
+// منفذا التوالي قرب اللوحة، ومنفذ التوازي فوقهما
+io('com1','منفذا التوالي COM1 و COM2 (9 أطراف)','منفذان ذكر ينقلان البيانات بتاً بعد بت، ويستخدمان للمودم والأجهزة القديمة.',3.1,g=>{
+for(const z of[1.55,-1.55]){dPort(g,{w:2.56,h:1.04,y:.57,z,color:0x0b3438,rows:[5,4],dw:1.5,dh:.7,male:true});
+rbox(g,.82,.98,1.9,0x0d5256,-.11,.06,z,.03);rbox(g,.72,.09,1.94,METAL,-.04,1.02,z,.02);for(const u of[-1,1]){rbox(g,.5,.8,.08,METAL,-.02,.1,z+u*.99,.015);rod(g,.06,.04,METAL2,.24,.2,z+u*.99)}}});
+
+io('lpt','منفذ التوازي LPT (25 طرف)','منفذ أنثى ينقل 8 بتات معاً، ويستخدم للطابعات القديمة.',3.1,g=>{
+const Y=2.18,C=0xb01f8e;dPort(g,{w:4.5,h:1.12,y:Y,z:0,color:C,rows:[13,12],dw:3.42,dh:.66,male:false});
+rbox(g,.16,1.12,4.5,C,.22,Y-.56,0,.025);rbox(g,.9,.92,3.7,C,-.29,Y-.46,0,.06);rbox(g,.16,1.04,3.86,C,.08,Y-.52,0,.025);
+// كتابة AMP المنقوشة على الغطاء، وأسنان الحافة الخلفية
+const amp=canvasTex(512,128,k=>{k.font='bold 96px Arial';k.textAlign='center';k.fillStyle='rgba(60,0,45,.55)';k.fillText('AMP',259,100);k.fillStyle='rgba(255,190,235,.6)';k.fillText('AMP',255,96)});
+const m=mesh(g,new THREE.PlaneGeometry(1.6,.4),new THREE.MeshBasicMaterial({map:amp,transparent:true,depthWrite:false}),-.28,Y+.466,0);m.rotation.set(-Math.PI/2,0,Math.PI/2);
+for(let i=0;i<14;i++)rbox(g,.12,.1,.13,C,-.78,Y+.34,(i-6.5)*.25,.012);
+// دبابيس دائرية في صفين تنزل إلى اللوحة، ومشطها البلاستيكي
+for(let i=0;i<25;i++){const x=i%2?-.66:-.5,z=(i-12)*.135;mesh(g,new THREE.CylinderGeometry(.022,.022,Y-.4,8),pmat(METAL).clone(),x,(Y-.4)/2,z);pbox(g,.3,.04,.04,METAL,x+.12,Y-.43,z)}
+rbox(g,.4,.34,3.6,C,-.57,.02,0,.03);for(let i=0;i<26;i++)pbox(g,.03,.14,.05,C,-.79,.36,(i-12.5)*.135);
+// الأكتاف الجانبية والشرائح المعدنية بثقوب البرشام
+for(const u of[-1,1]){rbox(g,.34,Y-.3,.16,C,.04,0,u*1.86,.03);rbox(g,.1,.86,.46,METAL,-.25,Y-.6,u*2.05,.015);for(const v of[Y-.4,Y+.08]){rod(g,.085,.04,METAL2,-.31,v,u*2.05);rod(g,.04,.045,HOLE,-.315,v,u*2.05)}}});
+
 rem('pw','كيبل القدرة ATX','ينقل الكهرباء إلى اللوحة. يوصل آخراً ويفصل أولاً.','طابق لسان القفل واضغط حتى ينقفل.','اضغط لسان القفل ثم اسحب.',525,766,.75,g=>{box(g,4.1,.7,.95,0xe8e4d4);[0xd33333,0xf2c318,0x222222,0xe8761d,0x222222,0xd33333,0xf2c318,0x222222].forEach((c,i)=>box(g,.16,2.6,.16,c,i*.48-1.7,.7))});
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 Object.values(parts).forEach(g=>g.traverse(m=>{if(m.isMesh){m.castShadow=m.geometry.type!=='PlaneGeometry';m.receiveShadow=true}}));
